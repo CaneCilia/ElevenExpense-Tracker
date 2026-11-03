@@ -1,0 +1,29 @@
+import { NavigatorScreenParams } from '@react-navigation/native';
+
+export type MainTabParamList = {
+  Home: undefined;
+  Ledger: undefined;
+  Budgets: undefined;
+  Reports: undefined;
+  Settings: undefined;
+};
+
+export type RootStackParamList = {
+  MainTabs: NavigatorScreenParams<MainTabParamList>;
+  AddTransaction: {
+    transactionId?: string;
+    mode?: 'create' | 'edit';
+    defaultType?: 'expense' | 'income';
+  } | undefined;
+  TransactionDetail: {
+    transactionId: string;
+  };
+  CategoryManager: undefined;
+  AccountManager: undefined;
+};
+
+declare global {
+  namespace ReactNavigation {
+    interface RootParamList extends RootStackParamList {}
+  }
+}
