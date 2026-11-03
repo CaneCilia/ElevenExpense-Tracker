@@ -4,7 +4,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTheme } from '@/theme';
 import { RootStackParamList } from './types';
 import { MainTabs } from './MainTabs';
-import { AddTransactionScreen, TransactionDetailScreen } from '@/screens';
+import {
+  AddTransactionScreen,
+  TransactionDetailScreen,
+  CategoryManagerScreen,
+  AccountManagerScreen,
+} from '@/screens';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -65,6 +70,20 @@ export const RootNavigator: React.FC = () => {
           component={TransactionDetailScreen}
           options={{
             title: 'Transaction Details',
+          }}
+        />
+        <Stack.Screen
+          name="CategoryManager"
+          component={CategoryManagerScreen}
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="AccountManager"
+          component={AccountManagerScreen}
+          options={{
+            headerShown: false,
           }}
         />
       </Stack.Navigator>

@@ -7,6 +7,9 @@ import {
   Alert,
   Switch,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '@/navigation/types';
 import { Screen, Text, Card, Button, Spacer, Divider, Badge } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { useTransactionStore, useCategoryStore, useAccountStore, useBudgetStore } from '@/stores';
@@ -28,6 +31,7 @@ import {
 
 export const SettingsScreen: React.FC = () => {
   const { theme, mode, setMode, isDark } = useTheme();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const { transactions } = useTransactionStore();
   const { categories } = useCategoryStore();
@@ -270,7 +274,10 @@ export const SettingsScreen: React.FC = () => {
         <Spacer y="xs" />
 
         <Card variant="flat" padding="none">
-          <View style={styles.actionRow}>
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => navigation.navigate('CategoryManager')}
+          >
             <View style={styles.actionLeft}>
               <View style={[styles.actionIconWrap, { backgroundColor: theme.colors.surfaceSubtle }]}>
                 <Tag size={18} color={theme.colors.textSecondary} />
@@ -284,11 +291,15 @@ export const SettingsScreen: React.FC = () => {
                 </Text>
               </View>
             </View>
-          </View>
+            <ChevronRight size={18} color={theme.colors.textMuted} />
+          </TouchableOpacity>
 
           <Divider subtle />
 
-          <View style={styles.actionRow}>
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => navigation.navigate('AccountManager')}
+          >
             <View style={styles.actionLeft}>
               <View style={[styles.actionIconWrap, { backgroundColor: theme.colors.surfaceSubtle }]}>
                 <CreditCard size={18} color={theme.colors.textSecondary} />
@@ -302,7 +313,8 @@ export const SettingsScreen: React.FC = () => {
                 </Text>
               </View>
             </View>
-          </View>
+            <ChevronRight size={18} color={theme.colors.textMuted} />
+          </TouchableOpacity>
         </Card>
 
         <Spacer y="xl" />
