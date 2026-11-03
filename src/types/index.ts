@@ -33,6 +33,7 @@ export interface Category {
   colorKey: string;
   isDefault: boolean;
   isArchived: boolean;
+  sortOrder?: number;
 }
 
 export interface Budget {
