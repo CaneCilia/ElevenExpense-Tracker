@@ -1,0 +1,87 @@
+/**
+ * SQLite Database Schema Definitions
+ */
+
+export const INITIAL_SCHEMA_V1 = `
+  CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY,
+    applied_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS accounts (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    account_type TEXT NOT NULL,
+    currency_code TEXT NOT NULL DEFAULT 'INR',
+    opening_balance_minor INTEGER NOT NULL DEFAULT 0,
+    is_archived INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS categories (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    transaction_type TEXT NOT NULL,
+    icon_key TEXT NOT NULL,
+    color_key TEXT NOT NULL,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    is_archived INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE IF NOT EXISTS payment_methods (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    icon_key TEXT NOT NULL,
+    is_default INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE IF NOT EXISTS transactions (
+    id TEXT PRIMARY KEY,
+    type TEXT NOT NULL,
+    amount_minor INTEGER NOT NULL,
+    currency_code TEXT NOT NULL DEFAULT 'INR',
+    category_id TEXT NOT NULL,
+    account_id TEXT NOT NULL,
+    payment_method_id TEXT NOT NULL,
+    occurred_at TEXT NOT NULL,
+    note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT,
+    FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE RESTRICT
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_transactions_occurred_at ON transactions (occurred_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_transactions_category_id ON transactions (category_id);
+  CREATE INDEX IF NOT EXISTS idx_transactions_account_id ON transactions (account_id);
+  CREATE INDEX IF NOT EXISTS idx_transactions_type ON transactions (type);
+
+  CREATE TABLE IF NOT EXISTS budgets (
+    id TEXT PRIMARY KEY,
+    category_id TEXT,
+    period TEXT NOT NULL DEFAULT 'monthly',
+    limit_minor INTEGER NOT NULL,
+    start_date TEXT NOT NULL,
+    end_date TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_budgets_dates ON budgets (start_date, end_date);
+
+  CREATE TABLE IF NOT EXISTS transfers (
+    id TEXT PRIMARY KEY,
+    source_account_id TEXT NOT NULL,
+    destination_account_id TEXT NOT NULL,
+    amount_minor INTEGER NOT NULL,
+    occurred_at TEXT NOT NULL,
+    note TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (source_account_id) REFERENCES accounts (id) ON DELETE RESTRICT,
+    FOREIGN KEY (destination_account_id) REFERENCES accounts (id) ON DELETE RESTRICT
+  );
+`;
