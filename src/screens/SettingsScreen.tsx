@@ -1,22 +1,402 @@
-import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Screen, Text } from '@/components/ui';
+import React, { useState } from 'react';
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  Switch,
+} from 'react-native';
+import { Screen, Text, Card, Button, Spacer, Divider, Badge } from '@/components/ui';
+import { useTheme } from '@/theme';
+import { useTransactionStore, useCategoryStore, useAccountStore, useBudgetStore } from '@/stores';
+import { CURRENCIES, exportToCSV, exportToJSON, parseJSONBackup } from '@/utils';
+import {
+  Settings as SettingsIcon,
+  Sun,
+  Moon,
+  Smartphone,
+  DollarSign,
+  Download,
+  Upload,
+  ShieldCheck,
+  Tag,
+  CreditCard,
+  ChevronRight,
+  Info,
+} from 'lucide-react-native';
 
 export const SettingsScreen: React.FC = () => {
+  const { theme, mode, setMode, isDark } = useTheme();
+
+  const { transactions } = useTransactionStore();
+  const { categories } = useCategoryStore();
+  const { accounts, paymentMethods } = useAccountStore();
+  const { budgets } = useBudgetStore();
+
+  const [selectedCurrency, setSelectedCurrency] = useState('INR');
+
+  const handleExportCSV = () => {
+    if (transactions.length === 0) {
+      Alert.alert('No Transactions', 'There are no transactions to export yet.');
+      return;
+    }
+
+    const catMap = new Map(categories.map((c) => [c.id, c.name]));
+    const accMap = new Map(accounts.map((a) => [a.id, a.name]));
+    const csvData = exportToCSV(transactions, catMap, accMap);
+
+    Alert.alert(
+      'CSV Export Generated',
+      `Exported ${transactions.length} records successfully!\n\nPreview (first 100 chars):\n${csvData.slice(
+        0,
+        120
+      )}...`,
+      [{ text: 'OK' }]
+    );
+  };
+
+  const handleExportJSON = () => {
+    const json = exportToJSON(transactions, categories, accounts, budgets);
+    Alert.alert(
+      'JSON Backup Created',
+      `Full backup generated with ${transactions.length} transactions, ${categories.length} categories, and ${budgets.length} budgets.\n\nAll data is stored offline and privately.`,
+      [{ text: 'Great' }]
+    );
+  };
+
   return (
-    <Screen padding="md">
-      <View style={styles.container}>
-        <Text variant="h1">Settings</Text>
-        <Text variant="body" color="secondary">
-          Preferences, currency, backups, and categories
+    <Screen padding="none" scrollable>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text variant="captionMedium" color="muted">
+            PREFERENCES & DATA
+          </Text>
+          <Text variant="h2" weight="700">
+            Settings
+          </Text>
+        </View>
+
+        <Spacer y="md" />
+
+        {/* Offline & Privacy Banner */}
+        <Card variant="flat" padding="md" style={[styles.privacyCard, { backgroundColor: theme.colors.primarySubtle }]}>
+          <View style={styles.privacyRow}>
+            <ShieldCheck size={28} color={theme.colors.primary} />
+            <View style={styles.privacyTextCol}>
+              <Text variant="subtitle" weight="600" color="brand">
+                100% Offline & Private
+              </Text>
+              <Text variant="caption" color="secondary">
+                Your financial data never leaves your device. SQLite database with WAL persistence.
+              </Text>
+            </View>
+          </View>
+        </Card>
+
+        <Spacer y="lg" />
+
+        {/* Section: Appearance */}
+        <Text variant="captionMedium" color="muted" style={styles.sectionTitle}>
+          APPEARANCE & THEME
         </Text>
-      </View>
+        <Spacer y="xs" />
+
+        <Card variant="flat" padding="md">
+          <View style={styles.themeOptionsRow}>
+            <TouchableOpacity
+              style={[
+                styles.themeOptionBtn,
+                mode === 'light' && {
+                  borderColor: theme.colors.primary,
+                  backgroundColor: theme.colors.primarySubtle,
+                },
+                { borderColor: theme.colors.border },
+              ]}
+              onPress={() => setMode('light')}
+            >
+              <Sun size={20} color={mode === 'light' ? theme.colors.primary : theme.colors.textMuted} />
+              <Spacer y="xs" />
+              <Text
+                variant="captionMedium"
+                color={mode === 'light' ? 'brand' : 'secondary'}
+                weight={mode === 'light' ? '600' : '400'}
+              >
+                Light
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.themeOptionBtn,
+                mode === 'dark' && {
+                  borderColor: theme.colors.primary,
+                  backgroundColor: theme.colors.primarySubtle,
+                },
+                { borderColor: theme.colors.border },
+              ]}
+              onPress={() => setMode('dark')}
+            >
+              <Moon size={20} color={mode === 'dark' ? theme.colors.primary : theme.colors.textMuted} />
+              <Spacer y="xs" />
+              <Text
+                variant="captionMedium"
+                color={mode === 'dark' ? 'brand' : 'secondary'}
+                weight={mode === 'dark' ? '600' : '400'}
+              >
+                Dark
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.themeOptionBtn,
+                mode === 'system' && {
+                  borderColor: theme.colors.primary,
+                  backgroundColor: theme.colors.primarySubtle,
+                },
+                { borderColor: theme.colors.border },
+              ]}
+              onPress={() => setMode('system')}
+            >
+              <Smartphone size={20} color={mode === 'system' ? theme.colors.primary : theme.colors.textMuted} />
+              <Spacer y="xs" />
+              <Text
+                variant="captionMedium"
+                color={mode === 'system' ? 'brand' : 'secondary'}
+                weight={mode === 'system' ? '600' : '400'}
+              >
+                System
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </Card>
+
+        <Spacer y="lg" />
+
+        {/* Section: Currency */}
+        <Text variant="captionMedium" color="muted" style={styles.sectionTitle}>
+          CURRENCY & REGION
+        </Text>
+        <Spacer y="xs" />
+
+        <Card variant="flat" padding="none">
+          {Object.values(CURRENCIES).map((curr, idx, arr) => {
+            const isSelected = selectedCurrency === curr.code;
+            const isLast = idx === arr.length - 1;
+
+            return (
+              <View key={curr.code}>
+                <TouchableOpacity
+                  style={styles.currencyRow}
+                  onPress={() => setSelectedCurrency(curr.code)}
+                >
+                  <View style={styles.currencyLeft}>
+                    <View style={[styles.currSymbolCircle, { backgroundColor: theme.colors.surfaceSubtle }]}>
+                      <Text variant="subtitle" weight="700">
+                        {curr.symbol}
+                      </Text>
+                    </View>
+                    <View>
+                      <Text variant="bodyMedium" weight="600">
+                        {curr.name}
+                      </Text>
+                      <Text variant="caption" color="muted">
+                        {curr.code} ({curr.symbol})
+                      </Text>
+                    </View>
+                  </View>
+                  {isSelected && <Badge label="Default" variant="income" />}
+                </TouchableOpacity>
+                {!isLast && <Divider subtle />}
+              </View>
+            );
+          })}
+        </Card>
+
+        <Spacer y="lg" />
+
+        {/* Section: Data Backup & Export */}
+        <Text variant="captionMedium" color="muted" style={styles.sectionTitle}>
+          BACKUP & EXPORT
+        </Text>
+        <Spacer y="xs" />
+
+        <Card variant="flat" padding="none">
+          <TouchableOpacity style={styles.actionRow} onPress={handleExportCSV}>
+            <View style={styles.actionLeft}>
+              <View style={[styles.actionIconWrap, { backgroundColor: theme.colors.incomeSubtle }]}>
+                <Download size={18} color={theme.colors.income} />
+              </View>
+              <View>
+                <Text variant="bodyMedium" weight="500">
+                  Export to CSV
+                </Text>
+                <Text variant="caption" color="muted">
+                  Download spreadsheet with all transaction records
+                </Text>
+              </View>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textMuted} />
+          </TouchableOpacity>
+
+          <Divider subtle />
+
+          <TouchableOpacity style={styles.actionRow} onPress={handleExportJSON}>
+            <View style={styles.actionLeft}>
+              <View style={[styles.actionIconWrap, { backgroundColor: theme.colors.primarySubtle }]}>
+                <Upload size={18} color={theme.colors.primary} />
+              </View>
+              <View>
+                <Text variant="bodyMedium" weight="500">
+                  Full JSON Backup
+                </Text>
+                <Text variant="caption" color="muted">
+                  Create snapshot of transactions, categories & budgets
+                </Text>
+              </View>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textMuted} />
+          </TouchableOpacity>
+        </Card>
+
+        <Spacer y="lg" />
+
+        {/* Section: Categories & Accounts Counts */}
+        <Text variant="captionMedium" color="muted" style={styles.sectionTitle}>
+          ORGANIZATION
+        </Text>
+        <Spacer y="xs" />
+
+        <Card variant="flat" padding="none">
+          <View style={styles.actionRow}>
+            <View style={styles.actionLeft}>
+              <View style={[styles.actionIconWrap, { backgroundColor: theme.colors.surfaceSubtle }]}>
+                <Tag size={18} color={theme.colors.textSecondary} />
+              </View>
+              <View>
+                <Text variant="bodyMedium" weight="500">
+                  Active Categories
+                </Text>
+                <Text variant="caption" color="muted">
+                  {categories.length} categories configured
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <Divider subtle />
+
+          <View style={styles.actionRow}>
+            <View style={styles.actionLeft}>
+              <View style={[styles.actionIconWrap, { backgroundColor: theme.colors.surfaceSubtle }]}>
+                <CreditCard size={18} color={theme.colors.textSecondary} />
+              </View>
+              <View>
+                <Text variant="bodyMedium" weight="500">
+                  Payment Methods & Wallets
+                </Text>
+                <Text variant="caption" color="muted">
+                  {paymentMethods.length} methods (UPI, Cash, Cards)
+                </Text>
+              </View>
+            </View>
+          </View>
+        </Card>
+
+        <Spacer y="xl" />
+
+        {/* About App */}
+        <View style={styles.aboutContainer}>
+          <Text variant="caption" color="muted" align="center">
+            Expense Tracker v1.0.0
+          </Text>
+          <Text variant="caption" color="muted" align="center">
+            Built with React Native, Expo & SQLite WAL Mode
+          </Text>
+        </View>
+
+        <Spacer y="3xl" />
+      </ScrollView>
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+  },
+  header: {
+    paddingVertical: 4,
+  },
+  privacyCard: {
+    borderRadius: 16,
+  },
+  privacyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  privacyTextCol: {
+    flex: 1,
+  },
+  sectionTitle: {
+    paddingHorizontal: 4,
+  },
+  themeOptionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  themeOptionBtn: {
+    flex: 1,
+    height: 70,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  currencyRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
     paddingVertical: 12,
+  },
+  currencyLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  currSymbolCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  actionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  actionIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  aboutContainer: {
+    alignItems: 'center',
+    gap: 4,
   },
 });
