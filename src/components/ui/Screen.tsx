@@ -77,7 +77,7 @@ export const Screen: React.FC<ScreenProps> = ({
 
   return (
     <SafeAreaView edges={edges} style={containerStyle}>
-      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={theme.colors.background} />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       {keyboardAvoiding ? (
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}

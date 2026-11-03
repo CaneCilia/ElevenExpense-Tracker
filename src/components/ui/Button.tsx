@@ -53,9 +53,9 @@ export const Button: React.FC<ButtonProps> = ({
 
   const getContainerStyle = (): ViewStyle => {
     // Size sizing
-    let height = 48;
-    let paddingHorizontal = theme.spacing.lg;
-    let borderRadius = theme.radius.md;
+    let height: number = 48;
+    let paddingHorizontal: number = theme.spacing.lg;
+    let borderRadius: number = theme.radius.md;
 
     if (size === 'sm') {
       height = 36;
