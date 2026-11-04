@@ -156,3 +156,19 @@ export const SCHEMA_V3_WISHLIST = `
 `;
 
 
+
+export const SCHEMA_V4_MULTI_CURRENCY = `
+  CREATE TABLE IF NOT EXISTS exchange_rates (
+    base_currency TEXT NOT NULL,
+    target_currency TEXT NOT NULL,
+    rate REAL NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (base_currency, target_currency)
+  );
+
+  CREATE TABLE IF NOT EXISTS user_preferences (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+`;
