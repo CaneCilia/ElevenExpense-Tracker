@@ -12,4 +12,5 @@ export * from './PurchaseListDetailScreen';
 export * from './CompletePurchaseScreen';
 export * from './WishlistScreen';
 export * from './WishlistDetailScreen';
+export * from './ConvertWishlistScreen';
 
