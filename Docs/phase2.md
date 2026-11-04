@@ -65,13 +65,13 @@ export interface PurchaseListItem {
 
 ## 4. Phased Step-by-Step Execution Plan
 
-- [ ] **Step 1: Domain Models & Types** (`src/types/purchase.ts`, `src/types/index.ts`)
-- [ ] **Step 2: Database Schema & Migration V2** (`src/db/schema.ts`, `src/db/migrations.ts`)
-- [ ] **Step 3: Repository Layer** (`src/db/repositories/purchaseListRepository.ts`)
-- [ ] **Step 4: Calculations & Business Logic with Unit Tests** (`src/utils/purchaseCalculations.ts`, `test/purchase_logic.test.ts`)
-- [ ] **Step 5: Zustand Reactive State Store** (`src/stores/purchaseStore.ts`)
-- [ ] **Step 6: UI Component - Purchase List Card & Item Checklist Row** (`src/components/purchase/...`)
-- [ ] **Step 7: Purchase Lists Overview Screen** (`src/screens/PurchaseListsScreen.tsx`)
-- [ ] **Step 8: Purchase List Detail & Checklist Screen** (`src/screens/PurchaseListDetailScreen.tsx`)
-- [ ] **Step 9: Purchase Completion & Expense Converter Modal** (`src/screens/CompletePurchaseScreen.tsx`)
-- [ ] **Step 10: Navigation Integration & Quick Access** (`src/navigation/MainTabs.tsx`, `src/navigation/RootNavigator.tsx`)
+- [x] **Step 1: Domain Models & Types** (`src/types/purchase.ts`, `src/types/index.ts`)
+- [x] **Step 2: Database Schema & Migration V2** (`src/db/schema.ts`, `src/db/migrations.ts`)
+- [x] **Step 3: Repository Layer** (`src/db/repositories/purchaseListRepository.ts`)
+- [x] **Step 4: Calculations & Business Logic with Unit Tests** (`src/utils/purchaseCalculations.ts`, `test/purchase_logic.test.ts`)
+- [x] **Step 5: Zustand Reactive State Store** (`src/stores/purchaseStore.ts`)
+- [x] **Step 6: UI Component - Purchase List Card & Item Checklist Row** (`src/components/purchase/...`)
+- [x] **Step 7: Purchase Lists Overview Screen** (`src/screens/PurchaseListsScreen.tsx`)
+- [x] **Step 8: Purchase List Detail & Checklist Screen** (`src/screens/PurchaseListDetailScreen.tsx`)
+- [x] **Step 9: Purchase Completion & Expense Converter Modal** (`src/screens/CompletePurchaseScreen.tsx`)
+- [x] **Step 10: Navigation Integration & Quick Access** (`src/navigation/MainTabs.tsx`, `src/navigation/RootNavigator.tsx`)
