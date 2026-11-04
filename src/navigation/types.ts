@@ -3,6 +3,7 @@ import { NavigatorScreenParams } from '@react-navigation/native';
 export type MainTabParamList = {
   Home: undefined;
   Ledger: undefined;
+  Planner: undefined;
   Budgets: undefined;
   Reports: undefined;
   Settings: undefined;
@@ -20,6 +21,12 @@ export type RootStackParamList = {
   };
   CategoryManager: undefined;
   AccountManager: undefined;
+  PurchaseListDetail: {
+    listId: string;
+  };
+  CompletePurchase: {
+    listId: string;
+  };
 };
 
 declare global {

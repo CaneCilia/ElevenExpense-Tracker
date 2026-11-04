@@ -6,7 +6,7 @@ import { RootStackParamList } from '@/navigation/types';
 import { Screen, Text, Card, Spacer, Divider } from '@/components/ui';
 import { CategoryIcon } from '@/components/common';
 import { useTheme } from '@/theme';
-import { useTransactionStore, useCategoryStore, useAccountStore } from '@/stores';
+import { useTransactionStore, useCategoryStore, useAccountStore, usePurchaseStore } from '@/stores';
 import { formatCurrency, formatTime, getPeriodBounds } from '@/utils';
 import {
   TrendingUp,
@@ -17,6 +17,7 @@ import {
   ArrowRight,
   Sun,
   Moon,
+  ShoppingBag,
 } from 'lucide-react-native';
 
 export const HomeScreen: React.FC = () => {
@@ -26,6 +27,7 @@ export const HomeScreen: React.FC = () => {
   const { transactions, summary, fetchTransactions, isLoading } = useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
   const { accounts, paymentMethods, fetchAccountsAndMethods } = useAccountStore();
+  const { lists, fetchLists } = usePurchaseStore();
 
   const bounds = useMemo(() => getPeriodBounds('this_month'), []);
 
@@ -33,6 +35,7 @@ export const HomeScreen: React.FC = () => {
     fetchTransactions({ startDate: bounds.start, endDate: bounds.end });
     fetchCategories();
     fetchAccountsAndMethods();
+    fetchLists();
   }, []);
 
   const handleRefresh = async () => {
@@ -40,6 +43,7 @@ export const HomeScreen: React.FC = () => {
       fetchTransactions({ startDate: bounds.start, endDate: bounds.end }),
       fetchCategories(),
       fetchAccountsAndMethods(),
+      fetchLists(),
     ]);
   };
 
@@ -190,7 +194,62 @@ export const HomeScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
 
-        <Spacer y="xl" />
+        <Spacer y="md" />
+
+        {/* Smart Purchase Planner Banner */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => navigation.navigate('MainTabs', { screen: 'Planner' })}
+        >
+          <Card
+            variant="elevated"
+            padding="md"
+            style={{
+              backgroundColor: theme.colors.surface,
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: 'rgba(99, 102, 241, 0.25)',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 }}>
+              <View
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  backgroundColor: 'rgba(99, 102, 241, 0.12)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginRight: 12,
+                }}
+              >
+                <ShoppingBag size={20} color={theme.colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text variant="bodyMedium" weight="700">
+                  Purchase Planner
+                </Text>
+                <Text variant="caption" color="muted">
+                  {lists.filter((l) => l.status === 'active').length > 0
+                    ? `${lists.filter((l) => l.status === 'active').length} active shopping lists`
+                    : 'Plan purchases & auto-record expenses'}
+                </Text>
+              </View>
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text variant="captionMedium" color="brand">
+                Open
+              </Text>
+              <ArrowRight size={14} color={theme.colors.primary} />
+            </View>
+          </Card>
+        </TouchableOpacity>
+
+        <Spacer y="lg" />
 
         {/* Recent Transactions Section */}
         <View style={styles.sectionHeader}>

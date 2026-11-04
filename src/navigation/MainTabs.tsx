@@ -1,11 +1,12 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { LayoutDashboard, ReceiptText, Target, PieChart, Settings } from 'lucide-react-native';
+import { LayoutDashboard, ReceiptText, ShoppingBag, Target, PieChart, Settings } from 'lucide-react-native';
 import { useTheme } from '@/theme';
 import { MainTabParamList } from './types';
 import {
   HomeScreen,
   LedgerScreen,
+  PurchaseListsScreen,
   BudgetsScreen,
   ReportsScreen,
   SettingsScreen,
@@ -31,7 +32,7 @@ export const MainTabs: React.FC = () => {
           paddingTop: 6,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: '500',
         },
       }}
@@ -41,7 +42,7 @@ export const MainTabs: React.FC = () => {
         component={HomeScreen}
         options={{
           tabBarLabel: 'Home',
-          tabBarIcon: ({ color, size }) => <LayoutDashboard color={color} size={size ?? 22} />,
+          tabBarIcon: ({ color, size }) => <LayoutDashboard color={color} size={size ?? 20} />,
         }}
       />
       <Tab.Screen
@@ -49,7 +50,15 @@ export const MainTabs: React.FC = () => {
         component={LedgerScreen}
         options={{
           tabBarLabel: 'Ledger',
-          tabBarIcon: ({ color, size }) => <ReceiptText color={color} size={size ?? 22} />,
+          tabBarIcon: ({ color, size }) => <ReceiptText color={color} size={size ?? 20} />,
+        }}
+      />
+      <Tab.Screen
+        name="Planner"
+        component={PurchaseListsScreen}
+        options={{
+          tabBarLabel: 'Planner',
+          tabBarIcon: ({ color, size }) => <ShoppingBag color={color} size={size ?? 20} />,
         }}
       />
       <Tab.Screen
@@ -57,7 +66,7 @@ export const MainTabs: React.FC = () => {
         component={BudgetsScreen}
         options={{
           tabBarLabel: 'Budgets',
-          tabBarIcon: ({ color, size }) => <Target color={color} size={size ?? 22} />,
+          tabBarIcon: ({ color, size }) => <Target color={color} size={size ?? 20} />,
         }}
       />
       <Tab.Screen
@@ -65,7 +74,7 @@ export const MainTabs: React.FC = () => {
         component={ReportsScreen}
         options={{
           tabBarLabel: 'Reports',
-          tabBarIcon: ({ color, size }) => <PieChart color={color} size={size ?? 22} />,
+          tabBarIcon: ({ color, size }) => <PieChart color={color} size={size ?? 20} />,
         }}
       />
       <Tab.Screen
@@ -73,9 +82,10 @@ export const MainTabs: React.FC = () => {
         component={SettingsScreen}
         options={{
           tabBarLabel: 'Settings',
-          tabBarIcon: ({ color, size }) => <Settings color={color} size={size ?? 22} />,
+          tabBarIcon: ({ color, size }) => <Settings color={color} size={size ?? 20} />,
         }}
       />
     </Tab.Navigator>
   );
 };
+
