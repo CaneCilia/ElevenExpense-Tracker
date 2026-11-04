@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import { INITIAL_SCHEMA_V1 } from './schema';
+import { INITIAL_SCHEMA_V1, SCHEMA_V2_PURCHASE_PLANNER } from './schema';
 import { seedInitialData } from './seed';
 
 interface Migration {
@@ -13,6 +13,12 @@ const MIGRATIONS: Migration[] = [
     up: async (db) => {
       await db.execAsync(INITIAL_SCHEMA_V1);
       await seedInitialData(db);
+    },
+  },
+  {
+    version: 2,
+    up: async (db) => {
+      await db.execAsync(SCHEMA_V2_PURCHASE_PLANNER);
     },
   },
 ];

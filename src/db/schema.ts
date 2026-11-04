@@ -85,3 +85,47 @@ export const INITIAL_SCHEMA_V1 = `
     FOREIGN KEY (destination_account_id) REFERENCES accounts (id) ON DELETE RESTRICT
   );
 `;
+
+export const SCHEMA_V2_PURCHASE_PLANNER = `
+  CREATE TABLE IF NOT EXISTS purchase_lists (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    category_id TEXT,
+    budget_minor INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'active',
+    completed_at TEXT,
+    expense_transaction_id TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL,
+    FOREIGN KEY (expense_transaction_id) REFERENCES transactions (id) ON DELETE SET NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_purchase_lists_status ON purchase_lists (status);
+  CREATE INDEX IF NOT EXISTS idx_purchase_lists_created_at ON purchase_lists (created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS purchase_list_items (
+    id TEXT PRIMARY KEY,
+    list_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    quantity REAL NOT NULL DEFAULT 1,
+    unit TEXT NOT NULL DEFAULT 'pcs',
+    estimated_price_minor INTEGER NOT NULL DEFAULT 0,
+    actual_price_minor INTEGER,
+    priority TEXT NOT NULL DEFAULT 'important',
+    category_id TEXT,
+    notes TEXT,
+    is_completed INTEGER NOT NULL DEFAULT 0,
+    expense_transaction_id TEXT,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (list_id) REFERENCES purchase_lists (id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL,
+    FOREIGN KEY (expense_transaction_id) REFERENCES transactions (id) ON DELETE SET NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_purchase_list_items_list_id ON purchase_list_items (list_id);
+  CREATE INDEX IF NOT EXISTS idx_purchase_list_items_completed ON purchase_list_items (is_completed);
+`;
+
