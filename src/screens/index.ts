@@ -7,3 +7,5 @@ export * from './AddTransactionScreen';
 export * from './TransactionDetailScreen';
 export * from './CategoryManagerScreen';
 export * from './AccountManagerScreen';
+export * from './PurchaseListsScreen';
+
