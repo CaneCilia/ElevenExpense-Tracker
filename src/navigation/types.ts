@@ -27,6 +27,12 @@ export type RootStackParamList = {
   CompletePurchase: {
     listId: string;
   };
+  WishlistDetail: {
+    itemId: string;
+  };
+  ConvertWishlist: {
+    itemId: string;
+  };
 };
 
 declare global {

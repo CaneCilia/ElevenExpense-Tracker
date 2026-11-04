@@ -18,7 +18,7 @@ Based on the [Product Enhancement Roadmap](file:///D:/GitDesk/ExpenseTracker/Doc
 
 ---
 
-## Phase 2: Wishlist and Buy Later Management — [IN PROGRESS]
+## Phase 2: Wishlist and Buy Later Management — [COMPLETED & DEPLOYED]
 
 **Objective:** Allow users to plan future purchases and goal-based savings instead of immediately recording them as expenses.
 
@@ -52,13 +52,14 @@ export interface WishlistItem {
 ```
 
 ### 2. Phase 2 Execution Checklist
-- [ ] **Step 1: Domain Models & Types** (`src/types/wishlist.ts`, `src/types/index.ts`)
-- [ ] **Step 2: Database Schema & Migration V3** (`src/db/schema.ts`, `src/db/migrations.ts`)
-- [ ] **Step 3: Repository Layer** (`src/db/repositories/wishlistRepository.ts`, `src/db/repositories/index.ts`)
-- [ ] **Step 4: Wishlist Calculations, Insights & Unit Tests** (`src/utils/wishlistCalculations.ts`, `test/wishlist_logic.test.ts`)
-- [ ] **Step 5: Zustand Reactive State Store** (`src/stores/wishlistStore.ts`, `src/stores/index.ts`)
-- [ ] **Step 6: UI Components - Wishlist Card & Savings Allocator** (`src/components/wishlist/...`)
-- [ ] **Step 7: Wishlist Screen** (`src/screens/WishlistScreen.tsx`)
-- [ ] **Step 8: Wishlist Item Detail Screen** (`src/screens/WishlistDetailScreen.tsx`)
-- [ ] **Step 9: Wishlist-to-Expense Converter Flow** (records transaction with duplicate protection)
-- [ ] **Step 10: Navigation Integration & Segmented Switching in Planner** (`src/navigation/...`)
+- [x] **Step 1: Domain Models & Types** (`src/types/wishlist.ts`, `src/types/index.ts`)
+- [x] **Step 2: Database Schema & Migration V3** (`src/db/schema.ts`, `src/db/migrations.ts`)
+- [x] **Step 3: Repository Layer** (`src/db/repositories/wishlistRepository.ts`, `src/db/repositories/index.ts`)
+- [x] **Step 4: Wishlist Calculations, Insights & Unit Tests** (`src/utils/wishlistCalculations.ts`, `test/wishlist_logic.test.ts`)
+- [x] **Step 5: Zustand Reactive State Store** (`src/stores/wishlistStore.ts`, `src/stores/index.ts`)
+- [x] **Step 6: UI Components - Wishlist Card & Savings Allocator** (`src/components/wishlist/...`)
+- [x] **Step 7: Wishlist Screen** (`src/screens/WishlistScreen.tsx`)
+- [x] **Step 8: Wishlist Item Detail Screen** (`src/screens/WishlistDetailScreen.tsx`)
+- [x] **Step 9: Wishlist-to-Expense Converter Flow** (records transaction with duplicate protection)
+- [x] **Step 10: Navigation Integration & Segmented Switching in Planner** (`src/navigation/...`)
+

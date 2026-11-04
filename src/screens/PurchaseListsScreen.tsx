@@ -17,6 +17,7 @@ import { useTheme } from '@/theme';
 import { usePurchaseStore, useCategoryStore } from '@/stores';
 import { PurchaseListStatus } from '@/types';
 import { formatCurrency, toMinorUnits } from '@/utils';
+import { WishlistScreen } from './WishlistScreen';
 import {
   Plus,
   ShoppingBag,
@@ -25,9 +26,11 @@ import {
   Layers,
   X,
   TrendingUp,
+  Sparkles,
 } from 'lucide-react-native';
 
 type FilterType = 'all' | 'active' | 'completed' | 'archived';
+type PlannerSection = 'lists' | 'wishlist';
 
 export const PurchaseListsScreen: React.FC = () => {
   const { theme, isDark } = useTheme();
@@ -37,6 +40,7 @@ export const PurchaseListsScreen: React.FC = () => {
     usePurchaseStore();
   const { categories, fetchCategories } = useCategoryStore();
 
+  const [plannerSection, setPlannerSection] = useState<PlannerSection>('lists');
   const [activeFilter, setActiveFilter] = useState<FilterType>('active');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newListName, setNewListName] = useState('');
@@ -136,134 +140,198 @@ export const PurchaseListsScreen: React.FC = () => {
 
   return (
     <Screen style={styles.screenContainer}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={isLoading}
-            onRefresh={handleRefresh}
-            tintColor={theme.colors.primary}
+      {/* Top Planner Section Toggle */}
+      <View style={[styles.topSegmentContainer, { backgroundColor: theme.colors.surfaceSubtle }]}>
+        <TouchableOpacity
+          style={[
+            styles.topSegmentTab,
+            plannerSection === 'lists' && {
+              backgroundColor: theme.colors.surface,
+              ...theme.shadows.sm,
+            },
+          ]}
+          onPress={() => setPlannerSection('lists')}
+          activeOpacity={0.7}
+        >
+          <ShoppingBag
+            size={16}
+            color={plannerSection === 'lists' ? theme.colors.primary : theme.colors.textMuted}
           />
-        }
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <View>
-            <Text variant="h2" weight="bold">
-              Purchase Planner
-            </Text>
-            <Text variant="caption" color="textMuted">
-              Plan purchases, checklist items, & auto-record expenses
-            </Text>
-          </View>
-
-          <Button
-            size="sm"
-            onPress={() => setIsCreateModalOpen(true)}
-            leftIcon={<Plus size={16} color="#FFFFFF" />}
+          <Text
+            style={[
+              styles.topSegmentText,
+              {
+                color: plannerSection === 'lists' ? theme.colors.primary : theme.colors.textMuted,
+                fontWeight: plannerSection === 'lists' ? '700' : '500',
+              },
+            ]}
           >
-            New List
-          </Button>
-        </View>
+            Shopping Lists
+          </Text>
+        </TouchableOpacity>
 
-        {/* Quick Stat Tiles */}
-        <View style={styles.statRow}>
-          <Card variant="flat" style={styles.statCard}>
-            <View style={styles.statIconBadge}>
-              <ShoppingBag size={18} color={theme.colors.primary} />
+        <TouchableOpacity
+          style={[
+            styles.topSegmentTab,
+            plannerSection === 'wishlist' && {
+              backgroundColor: theme.colors.surface,
+              ...theme.shadows.sm,
+            },
+          ]}
+          onPress={() => setPlannerSection('wishlist')}
+          activeOpacity={0.7}
+        >
+          <Sparkles
+            size={16}
+            color={plannerSection === 'wishlist' ? theme.colors.primary : theme.colors.textMuted}
+          />
+          <Text
+            style={[
+              styles.topSegmentText,
+              {
+                color: plannerSection === 'wishlist' ? theme.colors.primary : theme.colors.textMuted,
+                fontWeight: plannerSection === 'wishlist' ? '700' : '500',
+              },
+            ]}
+          >
+            Wishlist & Goals
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {plannerSection === 'wishlist' ? (
+        <WishlistScreen />
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={isLoading}
+              onRefresh={handleRefresh}
+              tintColor={theme.colors.primary}
+            />
+          }
+        >
+          {/* Header */}
+          <View style={styles.header}>
+            <View>
+              <Text variant="h2" weight="bold">
+                Purchase Planner
+              </Text>
+              <Text variant="caption" color="textMuted">
+                Plan purchases, checklist items, & auto-record expenses
+              </Text>
             </View>
-            <Text variant="caption" color="textMuted" style={styles.statLabel}>
-              Active Lists
-            </Text>
-            <Text variant="h3" weight="bold">
-              {activeLists.length}
-            </Text>
-          </Card>
 
-          <Card variant="flat" style={styles.statCard}>
-            <View style={[styles.statIconBadge, { backgroundColor: 'rgba(16, 185, 129, 0.12)' }]}>
-              <TrendingUp size={18} color={theme.colors.income} />
-            </View>
-            <Text variant="caption" color="textMuted" style={styles.statLabel}>
-              Planned Total
-            </Text>
-            <Text variant="h3" weight="bold">
-              {formatCurrency(totalPlannedEstimatedSpendMinor)}
-            </Text>
-          </Card>
-        </View>
-
-        {/* Filter Segmented Chips */}
-        <View style={styles.filterRow}>
-          {(['active', 'all', 'completed', 'archived'] as FilterType[]).map((filter) => {
-            const isSelected = activeFilter === filter;
-            return (
-              <TouchableOpacity
-                key={filter}
-                style={[
-                  styles.filterChip,
-                  {
-                    backgroundColor: isSelected
-                      ? theme.colors.primary
-                      : theme.colors.surfaceSubtle,
-                    borderColor: isSelected ? theme.colors.primary : theme.colors.border,
-                  },
-                ]}
-                onPress={() => setActiveFilter(filter)}
-                activeOpacity={0.7}
-              >
-                <Text
-                  style={[
-                    styles.filterChipText,
-                    {
-                      color: isSelected ? '#FFFFFF' : theme.colors.textSecondary,
-                      fontWeight: isSelected ? '700' : '500',
-                    },
-                  ]}
-                >
-                  {filter.charAt(0).toUpperCase() + filter.slice(1)}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        <Spacer size="md" />
-
-        {/* Purchase Lists Items */}
-        {filteredLists.length === 0 ? (
-          <View style={styles.emptyContainer}>
-            <View
-              style={[
-                styles.emptyIconCircle,
-                { backgroundColor: theme.colors.surfaceSubtle },
-              ]}
+            <Button
+              size="sm"
+              onPress={() => setIsCreateModalOpen(true)}
+              leftIcon={<Plus size={16} color="#FFFFFF" />}
             >
-              <ShoppingBag size={40} color={theme.colors.textMuted} />
-            </View>
-            <Text variant="h4" weight="semibold" style={styles.emptyTitle}>
-              No {activeFilter !== 'all' ? activeFilter : ''} purchase lists found
-            </Text>
-            <Text variant="body" color="textMuted" align="center" style={styles.emptySubtitle}>
-              Organize your groceries, shopping items, and planned purchases in advance.
-            </Text>
-            <Spacer size="md" />
-            <Button onPress={() => setIsCreateModalOpen(true)}>
-              Create Your First List
+              New List
             </Button>
           </View>
-        ) : (
-          filteredLists.map((list) => (
-            <PurchaseListCard
-              key={list.id}
-              list={list}
-              onPress={handleOpenList}
-              onDuplicate={handleDuplicate}
-              onDelete={handleDelete}
-            />
-          ))
-        )}
-      </ScrollView>
+
+          {/* Quick Stat Tiles */}
+          <View style={styles.statRow}>
+            <Card variant="flat" style={styles.statCard}>
+              <View style={styles.statIconBadge}>
+                <ShoppingBag size={18} color={theme.colors.primary} />
+              </View>
+              <Text variant="caption" color="textMuted" style={styles.statLabel}>
+                Active Lists
+              </Text>
+              <Text variant="h3" weight="bold">
+                {activeLists.length}
+              </Text>
+            </Card>
+
+            <Card variant="flat" style={styles.statCard}>
+              <View style={[styles.statIconBadge, { backgroundColor: 'rgba(16, 185, 129, 0.12)' }]}>
+                <TrendingUp size={18} color={theme.colors.income} />
+              </View>
+              <Text variant="caption" color="textMuted" style={styles.statLabel}>
+                Planned Total
+              </Text>
+              <Text variant="h3" weight="bold">
+                {formatCurrency(totalPlannedEstimatedSpendMinor)}
+              </Text>
+            </Card>
+          </View>
+
+          {/* Filter Segmented Chips */}
+          <View style={styles.filterRow}>
+            {(['active', 'all', 'completed', 'archived'] as FilterType[]).map((filter) => {
+              const isSelected = activeFilter === filter;
+              return (
+                <TouchableOpacity
+                  key={filter}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: isSelected
+                        ? theme.colors.primary
+                        : theme.colors.surfaceSubtle,
+                      borderColor: isSelected ? theme.colors.primary : theme.colors.border,
+                    },
+                  ]}
+                  onPress={() => setActiveFilter(filter)}
+                  activeOpacity={0.7}
+                >
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      {
+                        color: isSelected ? '#FFFFFF' : theme.colors.textSecondary,
+                        fontWeight: isSelected ? '700' : '500',
+                      },
+                    ]}
+                  >
+                    {filter.charAt(0).toUpperCase() + filter.slice(1)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <Spacer size="md" />
+
+          {/* Purchase Lists Items */}
+          {filteredLists.length === 0 ? (
+            <View style={styles.emptyContainer}>
+              <View
+                style={[
+                  styles.emptyIconCircle,
+                  { backgroundColor: theme.colors.surfaceSubtle },
+                ]}
+              >
+                <ShoppingBag size={40} color={theme.colors.textMuted} />
+              </View>
+              <Text variant="h4" weight="semibold" style={styles.emptyTitle}>
+                No {activeFilter !== 'all' ? activeFilter : ''} purchase lists found
+              </Text>
+              <Text variant="body" color="textMuted" align="center" style={styles.emptySubtitle}>
+                Organize your groceries, shopping items, and planned purchases in advance.
+              </Text>
+              <Spacer size="md" />
+              <Button onPress={() => setIsCreateModalOpen(true)}>
+                Create Your First List
+              </Button>
+            </View>
+          ) : (
+            filteredLists.map((list) => (
+              <PurchaseListCard
+                key={list.id}
+                list={list}
+                onPress={handleOpenList}
+                onDuplicate={handleDuplicate}
+                onDelete={handleDelete}
+              />
+            ))
+          )}
+        </ScrollView>
+      )}
+
 
       {/* Create List Modal */}
       <Modal
@@ -398,6 +466,26 @@ export const PurchaseListsScreen: React.FC = () => {
 const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
+  },
+  topSegmentContainer: {
+    flexDirection: 'row',
+    marginHorizontal: 16,
+    marginTop: 10,
+    marginBottom: 4,
+    borderRadius: 14,
+    padding: 4,
+  },
+  topSegmentTab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 9,
+    borderRadius: 10,
+    gap: 6,
+  },
+  topSegmentText: {
+    fontSize: 13,
   },
   scrollContent: {
     padding: 16,
