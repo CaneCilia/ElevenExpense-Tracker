@@ -60,3 +60,5 @@ export interface PaymentMethod {
   type: 'cash' | 'upi' | 'card' | 'bank_transfer' | 'other';
   isDefault: boolean;
 }
+
+export * from './purchase';
