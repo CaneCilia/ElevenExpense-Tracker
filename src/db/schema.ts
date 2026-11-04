@@ -129,3 +129,30 @@ export const SCHEMA_V2_PURCHASE_PLANNER = `
   CREATE INDEX IF NOT EXISTS idx_purchase_list_items_completed ON purchase_list_items (is_completed);
 `;
 
+export const SCHEMA_V3_WISHLIST = `
+  CREATE TABLE IF NOT EXISTS wishlist_items (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT,
+    estimated_price_minor INTEGER NOT NULL DEFAULT 0,
+    saved_amount_minor INTEGER NOT NULL DEFAULT 0,
+    priority TEXT NOT NULL DEFAULT 'important',
+    target_date TEXT,
+    category_id TEXT,
+    product_url TEXT,
+    status TEXT NOT NULL DEFAULT 'active',
+    purchased_at TEXT,
+    actual_price_minor INTEGER,
+    expense_transaction_id TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL,
+    FOREIGN KEY (expense_transaction_id) REFERENCES transactions (id) ON DELETE SET NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_wishlist_items_status ON wishlist_items (status);
+  CREATE INDEX IF NOT EXISTS idx_wishlist_items_priority ON wishlist_items (priority);
+  CREATE INDEX IF NOT EXISTS idx_wishlist_items_target_date ON wishlist_items (target_date);
+`;
+
+
