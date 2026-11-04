@@ -62,6 +62,9 @@ export const transactionRepository = {
         type,
         amount_minor AS amountMinor,
         currency_code AS currencyCode,
+        original_amount_minor AS originalAmountMinor,
+        original_currency AS originalCurrency,
+        exchange_rate AS exchangeRate,
         category_id AS categoryId,
         account_id AS accountId,
         payment_method_id AS paymentMethodId,
@@ -88,6 +91,9 @@ export const transactionRepository = {
         type,
         amount_minor AS amountMinor,
         currency_code AS currencyCode,
+        original_amount_minor AS originalAmountMinor,
+        original_currency AS originalCurrency,
+        exchange_rate AS exchangeRate,
         category_id AS categoryId,
         account_id AS accountId,
         payment_method_id AS paymentMethodId,
@@ -113,13 +119,16 @@ export const transactionRepository = {
 
     await db.runAsync(
       `INSERT INTO transactions (
-        id, type, amount_minor, currency_code, category_id, account_id, payment_method_id, occurred_at, note, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, type, amount_minor, currency_code, original_amount_minor, original_currency, exchange_rate, category_id, account_id, payment_method_id, occurred_at, note, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         tx.id,
         tx.type,
         tx.amountMinor,
         tx.currencyCode || 'INR',
+        tx.originalAmountMinor ?? null,
+        tx.originalCurrency ?? null,
+        tx.exchangeRate ?? null,
         tx.categoryId,
         tx.accountId,
         tx.paymentMethodId,
@@ -135,6 +144,9 @@ export const transactionRepository = {
       type: tx.type,
       amountMinor: tx.amountMinor,
       currencyCode: tx.currencyCode || 'INR',
+      originalAmountMinor: tx.originalAmountMinor,
+      originalCurrency: tx.originalCurrency,
+      exchangeRate: tx.exchangeRate,
       categoryId: tx.categoryId,
       accountId: tx.accountId,
       paymentMethodId: tx.paymentMethodId,
@@ -164,6 +176,18 @@ export const transactionRepository = {
     if (data.currencyCode !== undefined) {
       fields.push('currency_code = ?');
       params.push(data.currencyCode);
+    }
+    if (data.originalAmountMinor !== undefined) {
+      fields.push('original_amount_minor = ?');
+      params.push(data.originalAmountMinor);
+    }
+    if (data.originalCurrency !== undefined) {
+      fields.push('original_currency = ?');
+      params.push(data.originalCurrency);
+    }
+    if (data.exchangeRate !== undefined) {
+      fields.push('exchange_rate = ?');
+      params.push(data.exchangeRate);
     }
     if (data.categoryId !== undefined) {
       fields.push('category_id = ?');

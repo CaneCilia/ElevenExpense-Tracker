@@ -12,22 +12,38 @@ import { Screen, Text, Button, Input, Spacer, Divider } from '@/components/ui';
 import { KeypadCalculator } from '@/components/calculator';
 import { CategoryIcon } from '@/components/common';
 import { useTheme } from '@/theme';
-import { useTransactionStore, useCategoryStore, useAccountStore } from '@/stores';
-import { parseCurrencyInput, formatCurrency } from '@/utils';
-import { ArrowLeft, Tag, CreditCard, Check } from 'lucide-react-native';
+import {
+  useTransactionStore,
+  useCategoryStore,
+  useAccountStore,
+  useSettingsStore,
+} from '@/stores';
+import {
+  parseCurrencyInput,
+  formatRegionalCurrency,
+  formatConversionTrail,
+} from '@/utils';
+import { ArrowLeft, Tag, CreditCard, Check, ChevronDown, Repeat } from 'lucide-react-native';
+import { CurrencySelectorModal } from '@/components/currency';
+import { SupportedCurrency, CURRENCIES } from '@/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddTransaction'>;
 
 export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const { transactionId, defaultType } = route.params || {};
 
   const { addTransaction, updateTransaction, transactions } = useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
   const { accounts, paymentMethods, fetchAccountsAndMethods } = useAccountStore();
+  const { preferences, getRate, loadSettings } = useSettingsStore();
 
   const [type, setType] = useState<'expense' | 'income'>(defaultType || 'expense');
   const [amountStr, setAmountStr] = useState<string>('0');
+  const [selectedCurrency, setSelectedCurrency] = useState<SupportedCurrency>(preferences.baseCurrency);
+  const [customRate, setCustomRate] = useState<number | undefined>(undefined);
+  const [currencyModalVisible, setCurrencyModalVisible] = useState(false);
+
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
   const [selectedAccountId, setSelectedAccountId] = useState<string>('');
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState<string>('');
@@ -38,7 +54,15 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
   useEffect(() => {
     fetchCategories();
     fetchAccountsAndMethods();
+    loadSettings();
   }, []);
+
+  // Update selectedCurrency if preferences load and no transaction is being edited
+  useEffect(() => {
+    if (!transactionId && preferences.baseCurrency) {
+      setSelectedCurrency(preferences.baseCurrency);
+    }
+  }, [preferences.baseCurrency, transactionId]);
 
   // When categories and accounts load, set defaults if not yet selected
   useEffect(() => {
@@ -60,7 +84,14 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
       const existing = transactions.find((t) => t.id === transactionId);
       if (existing) {
         setType(existing.type);
-        setAmountStr((existing.amountMinor / 100).toFixed(2));
+        if (existing.originalCurrency && existing.originalAmountMinor) {
+          setSelectedCurrency(existing.originalCurrency as SupportedCurrency);
+          setAmountStr((existing.originalAmountMinor / 100).toFixed(2));
+          setCustomRate(existing.exchangeRate);
+        } else {
+          setSelectedCurrency((existing.currencyCode as SupportedCurrency) || preferences.baseCurrency);
+          setAmountStr((existing.amountMinor / 100).toFixed(2));
+        }
         setSelectedCategoryId(existing.categoryId);
         setSelectedAccountId(existing.accountId);
         setSelectedPaymentMethodId(existing.paymentMethodId);
@@ -84,9 +115,13 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
     (c) => c.transactionType === type || c.transactionType === 'both'
   );
 
+  const inputMinor = parseCurrencyInput(amountStr);
+  const isForeign = selectedCurrency !== preferences.baseCurrency;
+  const currentRate = customRate !== undefined ? customRate : getRate(selectedCurrency, preferences.baseCurrency);
+  const convertedBaseMinor = isForeign ? Math.round(inputMinor * currentRate) : inputMinor;
+
   const handleSave = async () => {
-    const amountMinor = parseCurrencyInput(amountStr);
-    if (amountMinor <= 0) {
+    if (inputMinor <= 0) {
       Alert.alert('Invalid Amount', 'Please enter an amount greater than zero.');
       return;
     }
@@ -101,27 +136,24 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
 
     try {
       setIsSubmitting(true);
+      const txPayload = {
+        type,
+        amountMinor: convertedBaseMinor,
+        currencyCode: preferences.baseCurrency,
+        originalAmountMinor: isForeign ? inputMinor : undefined,
+        originalCurrency: isForeign ? selectedCurrency : undefined,
+        exchangeRate: isForeign ? currentRate : undefined,
+        categoryId: selectedCategoryId,
+        accountId: selectedAccountId,
+        paymentMethodId: selectedPaymentMethodId,
+        occurredAt,
+        note: note.trim() || undefined,
+      };
+
       if (transactionId) {
-        await updateTransaction(transactionId, {
-          type,
-          amountMinor,
-          categoryId: selectedCategoryId,
-          accountId: selectedAccountId,
-          paymentMethodId: selectedPaymentMethodId,
-          note: note.trim() || undefined,
-          occurredAt,
-        });
+        await updateTransaction(transactionId, txPayload);
       } else {
-        await addTransaction({
-          type,
-          amountMinor,
-          currencyCode: 'INR',
-          categoryId: selectedCategoryId,
-          accountId: selectedAccountId,
-          paymentMethodId: selectedPaymentMethodId,
-          occurredAt,
-          note: note.trim() || undefined,
-        });
+        await addTransaction(txPayload);
       }
       navigation.goBack();
     } catch (err: any) {
@@ -131,7 +163,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
     }
   };
 
-  const parsedMinor = parseCurrencyInput(amountStr);
+  const currencyMeta = CURRENCIES[selectedCurrency] || CURRENCIES.INR;
 
   return (
     <Screen padding="none" scrollable>
@@ -188,21 +220,73 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
         </View>
       </View>
 
-      {/* Amount Hero Section */}
+      {/* Amount Hero Section with Currency Selector */}
       <View style={[styles.amountContainer, { backgroundColor: theme.colors.surface }]}>
-        <Text variant="captionMedium" color="muted">
-          AMOUNT
-        </Text>
+        <View style={styles.amountLabelRow}>
+          <Text variant="captionMedium" color="muted">
+            AMOUNT
+          </Text>
+          {/* Currency Switcher Pill */}
+          <TouchableOpacity
+            style={[
+              styles.currencySelectorPill,
+              {
+                backgroundColor: isForeign
+                  ? isDark
+                    ? '#1E3A8A'
+                    : '#EFF6FF'
+                  : isDark
+                  ? '#334155'
+                  : '#F1F5F9',
+                borderColor: isForeign ? theme.colors.primary : theme.colors.border,
+              },
+            ]}
+            onPress={() => setCurrencyModalVisible(true)}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.pillFlag}>{currencyMeta.flag}</Text>
+            <Text
+              variant="captionMedium"
+              weight="700"
+              color={isForeign ? 'brand' : 'primary'}
+            >
+              {selectedCurrency}
+            </Text>
+            <ChevronDown size={14} color={isForeign ? theme.colors.primary : theme.colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
+
         <Spacer y="xs" />
+
         <View style={styles.amountDisplay}>
           <Text
             variant="display"
             weight="700"
             color={type === 'expense' ? 'expense' : 'income'}
           >
-            {formatCurrency(parsedMinor)}
+            {formatRegionalCurrency(inputMinor, selectedCurrency, {
+              numberFormat: preferences.numberFormat,
+            })}
           </Text>
         </View>
+
+        {/* Foreign Currency Conversion Trail Badge */}
+        {isForeign && (
+          <View
+            style={[
+              styles.conversionBadge,
+              { backgroundColor: isDark ? '#1E293B' : '#F0FDF4', borderColor: isDark ? '#334155' : '#BBF7D0' },
+            ]}
+          >
+            <Repeat size={14} color="#16A34A" />
+            <Text variant="caption" weight="600" style={{ color: '#16A34A', marginLeft: 6 }}>
+              ≈ {formatRegionalCurrency(convertedBaseMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
+            </Text>
+            <Text variant="caption" color="muted" style={{ marginLeft: 6 }}>
+              (@ {currentRate.toFixed(2)})
+            </Text>
+          </View>
+        )}
       </View>
 
       <Divider subtle />
@@ -320,7 +404,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
         {/* Built-in Keypad Calculator */}
         <View style={styles.sectionHeader}>
           <Text variant="subtitle" weight="600">
-            Enter Amount
+            Enter Amount ({currencyMeta.symbol})
           </Text>
         </View>
         <Spacer y="xs" />
@@ -334,6 +418,15 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
 
         <Spacer y="xl" />
       </View>
+
+      {/* Currency Selector Modal */}
+      <CurrencySelectorModal
+        visible={currencyModalVisible}
+        selectedCurrency={selectedCurrency}
+        onSelect={(newCurr) => setSelectedCurrency(newCurr)}
+        onClose={() => setCurrencyModalVisible(false)}
+        title="Transaction Currency"
+      />
     </Screen>
   );
 };
@@ -364,12 +457,39 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   amountContainer: {
-    paddingVertical: 20,
+    paddingVertical: 18,
     alignItems: 'center',
+  },
+  amountLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  currencySelectorPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 4,
+  },
+  pillFlag: {
+    fontSize: 14,
   },
   amountDisplay: {
     flexDirection: 'row',
     alignItems: 'baseline',
+    marginTop: 4,
+  },
+  conversionBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 8,
   },
   formContent: {
     paddingHorizontal: 16,
