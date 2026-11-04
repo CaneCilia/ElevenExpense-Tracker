@@ -62,3 +62,4 @@ export interface PaymentMethod {
 }
 
 export * from './purchase';
+export * from './wishlist';
