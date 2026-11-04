@@ -10,4 +10,5 @@ export * from './AccountManagerScreen';
 export * from './PurchaseListsScreen';
 export * from './PurchaseListDetailScreen';
 export * from './CompletePurchaseScreen';
+export * from './WishlistScreen';
 
