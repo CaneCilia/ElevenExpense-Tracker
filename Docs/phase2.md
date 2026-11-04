@@ -1,70 +1,10 @@
-# Phase 1: Smart Purchase Planner — Architecture & Execution Plan
+# Phase 1 & Phase 2: Architecture & Phased Execution Plan
 
-Based on the [Product Enhancement Roadmap](file:///D:/GitDesk/ExpenseTracker/Docs/Product%20Enhancement%20Roadmap.md), this document outlines the architecture, data models, and step-by-step implementation milestones for **Phase 1: Smart Purchase Planner**.
-
----
-
-## 1. Product Philosophy
-**Plan → Purchase → Record → Analyse → Improve**
-
-The Smart Purchase Planner connects upcoming shopping planning directly to the core ledger and expense tracking engine without creating duplicate entries or phantom expenses.
+Based on the [Product Enhancement Roadmap](file:///D:/GitDesk/ExpenseTracker/Docs/Product%20Enhancement%20Roadmap.md), this document details the implementation milestones for the Personal Finance Evolution.
 
 ---
 
-## 2. Core Data Models
-
-### 2.1 Purchase List
-```typescript
-export type PurchaseListStatus = 'active' | 'completed' | 'archived';
-
-export interface PurchaseList {
-  id: string;
-  name: string;
-  categoryId?: string;
-  budgetMinor: number; // Planned budget ceiling (in minor units)
-  status: PurchaseListStatus;
-  completedAt?: string;
-  expenseTransactionId?: string; // Set when converted as a single transaction
-  createdAt: string;
-  updatedAt: string;
-}
-```
-
-### 2.2 Purchase List Item
-```typescript
-export type PurchasePriority = 'essential' | 'important' | 'optional' | 'low';
-
-export interface PurchaseListItem {
-  id: string;
-  listId: string;
-  name: string;
-  quantity: number;
-  unit: string; // e.g. 'kg', 'litres', 'pack', 'pcs'
-  estimatedPriceMinor: number;
-  actualPriceMinor?: number;
-  priority: PurchasePriority;
-  categoryId?: string;
-  notes?: string;
-  isCompleted: boolean;
-  expenseTransactionId?: string; // Set when converted as an itemized transaction
-  sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
-}
-```
-
----
-
-## 3. Database Migration V2
-- Schema table: `purchase_lists`
-- Schema table: `purchase_list_items`
-- Indexes on `list_id`, `status`
-- Foreign keys with cascading deletions where appropriate.
-
----
-
-## 4. Phased Step-by-Step Execution Plan
-
+## Phase 1: Smart Purchase Planner — [COMPLETED & DEPLOYED]
 - [x] **Step 1: Domain Models & Types** (`src/types/purchase.ts`, `src/types/index.ts`)
 - [x] **Step 2: Database Schema & Migration V2** (`src/db/schema.ts`, `src/db/migrations.ts`)
 - [x] **Step 3: Repository Layer** (`src/db/repositories/purchaseListRepository.ts`)
@@ -75,3 +15,50 @@ export interface PurchaseListItem {
 - [x] **Step 8: Purchase List Detail & Checklist Screen** (`src/screens/PurchaseListDetailScreen.tsx`)
 - [x] **Step 9: Purchase Completion & Expense Converter Modal** (`src/screens/CompletePurchaseScreen.tsx`)
 - [x] **Step 10: Navigation Integration & Quick Access** (`src/navigation/MainTabs.tsx`, `src/navigation/RootNavigator.tsx`)
+
+---
+
+## Phase 2: Wishlist and Buy Later Management — [IN PROGRESS]
+
+**Objective:** Allow users to plan future purchases and goal-based savings instead of immediately recording them as expenses.
+
+### Core Philosophy
+**Plan Ahead → Save Systematically → Procure & Record**
+
+Wishlist items represent aspirational and future purchases. They do NOT decrement balances or appear in actual monthly expenses until explicitly converted upon purchase confirmation.
+
+### 1. Data Model
+```typescript
+export type WishlistPriority = 'essential' | 'important' | 'optional' | 'low';
+export type WishlistStatus = 'active' | 'purchased' | 'archived';
+
+export interface WishlistItem {
+  id: string;
+  name: string;
+  description?: string;
+  estimatedPriceMinor: number;
+  savedAmountMinor: number; // Allocated savings towards target
+  priority: WishlistPriority;
+  targetDate?: string;      // ISO 8601 target purchase date
+  categoryId?: string;
+  productUrl?: string;
+  status: WishlistStatus;
+  purchasedAt?: string;
+  actualPriceMinor?: number;
+  expenseTransactionId?: string; // Link to confirmed expense
+  createdAt: string;
+  updatedAt: string;
+}
+```
+
+### 2. Phase 2 Execution Checklist
+- [ ] **Step 1: Domain Models & Types** (`src/types/wishlist.ts`, `src/types/index.ts`)
+- [ ] **Step 2: Database Schema & Migration V3** (`src/db/schema.ts`, `src/db/migrations.ts`)
+- [ ] **Step 3: Repository Layer** (`src/db/repositories/wishlistRepository.ts`, `src/db/repositories/index.ts`)
+- [ ] **Step 4: Wishlist Calculations, Insights & Unit Tests** (`src/utils/wishlistCalculations.ts`, `test/wishlist_logic.test.ts`)
+- [ ] **Step 5: Zustand Reactive State Store** (`src/stores/wishlistStore.ts`, `src/stores/index.ts`)
+- [ ] **Step 6: UI Components - Wishlist Card & Savings Allocator** (`src/components/wishlist/...`)
+- [ ] **Step 7: Wishlist Screen** (`src/screens/WishlistScreen.tsx`)
+- [ ] **Step 8: Wishlist Item Detail Screen** (`src/screens/WishlistDetailScreen.tsx`)
+- [ ] **Step 9: Wishlist-to-Expense Converter Flow** (records transaction with duplicate protection)
+- [ ] **Step 10: Navigation Integration & Segmented Switching in Planner** (`src/navigation/...`)
