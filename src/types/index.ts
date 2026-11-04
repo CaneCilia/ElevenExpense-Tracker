@@ -3,8 +3,11 @@ export type TransactionType = 'expense' | 'income';
 export interface Transaction {
   id: string;
   type: TransactionType;
-  amountMinor: number; // Integer minor units (e.g. paise for INR: ₹10.50 = 1050)
-  currencyCode: string; // Default: 'INR'
+  amountMinor: number; // Integer minor units in base currency
+  currencyCode: string; // Base currency: 'INR', 'EUR', etc.
+  originalAmountMinor?: number; // Original transaction amount in original currency
+  originalCurrency?: string; // Currency when recorded (e.g. 'EUR', 'USD')
+  exchangeRate?: number; // Multiplier used at transaction time
   categoryId: string;
   accountId: string;
   paymentMethodId: string;
@@ -63,3 +66,4 @@ export interface PaymentMethod {
 
 export * from './purchase';
 export * from './wishlist';
+export * from './currency';
