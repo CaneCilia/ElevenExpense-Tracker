@@ -1,19 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
   Alert,
-  Switch,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@/navigation/types';
 import { Screen, Text, Card, Button, Spacer, Divider, Badge } from '@/components/ui';
 import { useTheme } from '@/theme';
-import { useTransactionStore, useCategoryStore, useAccountStore, useBudgetStore } from '@/stores';
-import { CURRENCIES, exportToCSV, exportToJSON, parseJSONBackup } from '@/utils';
+import {
+  useTransactionStore,
+  useCategoryStore,
+  useAccountStore,
+  useBudgetStore,
+  useSettingsStore,
+} from '@/stores';
+import { exportToCSV, exportToJSON, parseJSONBackup, formatRegionalCurrency } from '@/utils';
 import {
   Settings as SettingsIcon,
   Sun,
@@ -26,8 +31,11 @@ import {
   Tag,
   CreditCard,
   ChevronRight,
-  Info,
+  RefreshCw,
+  TrendingUp,
 } from 'lucide-react-native';
+import { RegionalPreferencesCard, ExchangeRateModal } from '@/components/currency';
+import { CURRENCIES, SupportedCurrency } from '@/types';
 
 export const SettingsScreen: React.FC = () => {
   const { theme, mode, setMode, isDark } = useTheme();
@@ -38,7 +46,21 @@ export const SettingsScreen: React.FC = () => {
   const { accounts, paymentMethods } = useAccountStore();
   const { budgets } = useBudgetStore();
 
-  const [selectedCurrency, setSelectedCurrency] = useState('INR');
+  const {
+    preferences,
+    rates,
+    loadSettings,
+    updateCountry,
+    updatePreferences,
+    updateExchangeRate,
+    getRate,
+  } = useSettingsStore();
+
+  const [rateModalVisible, setRateModalVisible] = useState(false);
+
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings]);
 
   const handleExportCSV = () => {
     if (transactions.length === 0) {
@@ -69,6 +91,10 @@ export const SettingsScreen: React.FC = () => {
     );
   };
 
+  const foreignCurrencies: SupportedCurrency[] = (['INR', 'EUR', 'GBP', 'USD'] as SupportedCurrency[]).filter(
+    (c) => c !== preferences.baseCurrency
+  );
+
   return (
     <Screen padding="none" scrollable>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -96,6 +122,69 @@ export const SettingsScreen: React.FC = () => {
                 Your financial data never leaves your device. SQLite database with WAL persistence.
               </Text>
             </View>
+          </View>
+        </Card>
+
+        <Spacer y="lg" />
+
+        {/* Section: Regional & Currency Configuration */}
+        <RegionalPreferencesCard
+          preferences={preferences}
+          onUpdateCountry={updateCountry}
+          onUpdatePreferences={updatePreferences}
+        />
+
+        <Spacer y="md" />
+
+        {/* Section: Exchange Rates Overview & Editor */}
+        <Text variant="captionMedium" color="muted" style={styles.sectionTitle}>
+          OFFLINE EXCHANGE RATES
+        </Text>
+        <Spacer y="xs" />
+
+        <Card variant="flat" padding="md" style={styles.ratesCard}>
+          <View style={styles.ratesHeaderRow}>
+            <View style={styles.ratesTitleCol}>
+              <Text variant="bodyMedium" weight="600">
+                Conversion Rates to {preferences.baseCurrency}
+              </Text>
+              <Text variant="caption" color="muted">
+                Used for offline multi-currency transaction entry
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={[styles.editRatesBtn, { backgroundColor: theme.colors.primarySubtle }]}
+              onPress={() => setRateModalVisible(true)}
+              activeOpacity={0.7}
+            >
+              <RefreshCw size={14} color={theme.colors.primary} />
+              <Text variant="captionMedium" color="brand" weight="600" style={{ marginLeft: 4 }}>
+                Edit Rates
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <Spacer y="sm" />
+          <Divider subtle />
+          <Spacer y="sm" />
+
+          <View style={styles.ratesGrid}>
+            {foreignCurrencies.map((fc) => {
+              const meta = CURRENCIES[fc];
+              const rateVal = getRate(fc, preferences.baseCurrency);
+              return (
+                <View key={fc} style={[styles.rateBadge, { backgroundColor: isDark ? '#1E293B' : '#F8FAFC' }]}>
+                  <Text style={styles.rateFlag}>{meta.flag}</Text>
+                  <Text variant="caption" color="muted">
+                    1 {fc} =
+                  </Text>
+                  <Text variant="bodyMedium" weight="700" color="brand">
+                    {CURRENCIES[preferences.baseCurrency]?.symbol}
+                    {rateVal.toFixed(2)}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
         </Card>
 
@@ -175,48 +264,6 @@ export const SettingsScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
           </View>
-        </Card>
-
-        <Spacer y="lg" />
-
-        {/* Section: Currency */}
-        <Text variant="captionMedium" color="muted" style={styles.sectionTitle}>
-          CURRENCY & REGION
-        </Text>
-        <Spacer y="xs" />
-
-        <Card variant="flat" padding="none">
-          {Object.values(CURRENCIES).map((curr, idx, arr) => {
-            const isSelected = selectedCurrency === curr.code;
-            const isLast = idx === arr.length - 1;
-
-            return (
-              <View key={curr.code}>
-                <TouchableOpacity
-                  style={styles.currencyRow}
-                  onPress={() => setSelectedCurrency(curr.code)}
-                >
-                  <View style={styles.currencyLeft}>
-                    <View style={[styles.currSymbolCircle, { backgroundColor: theme.colors.surfaceSubtle }]}>
-                      <Text variant="subtitle" weight="700">
-                        {curr.symbol}
-                      </Text>
-                    </View>
-                    <View>
-                      <Text variant="bodyMedium" weight="600">
-                        {curr.name}
-                      </Text>
-                      <Text variant="caption" color="muted">
-                        {curr.code} ({curr.symbol})
-                      </Text>
-                    </View>
-                  </View>
-                  {isSelected && <Badge label="Default" variant="income" />}
-                </TouchableOpacity>
-                {!isLast && <Divider subtle />}
-              </View>
-            );
-          })}
         </Card>
 
         <Spacer y="lg" />
@@ -331,6 +378,15 @@ export const SettingsScreen: React.FC = () => {
 
         <Spacer y="3xl" />
       </ScrollView>
+
+      {/* Exchange Rate Modal */}
+      <ExchangeRateModal
+        visible={rateModalVisible}
+        baseCurrency={preferences.baseCurrency}
+        rates={rates}
+        onSaveRate={updateExchangeRate}
+        onClose={() => setRateModalVisible(false)}
+      />
     </Screen>
   );
 };
@@ -357,6 +413,41 @@ const styles = StyleSheet.create({
   sectionTitle: {
     paddingHorizontal: 4,
   },
+  ratesCard: {
+    borderRadius: 16,
+  },
+  ratesHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  ratesTitleCol: {
+    flex: 1,
+  },
+  editRatesBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  ratesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  rateBadge: {
+    flex: 1,
+    minWidth: 95,
+    padding: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+    gap: 2,
+  },
+  rateFlag: {
+    fontSize: 18,
+    marginBottom: 2,
+  },
   themeOptionsRow: {
     flexDirection: 'row',
     gap: 10,
@@ -366,25 +457,6 @@ const styles = StyleSheet.create({
     height: 70,
     borderRadius: 14,
     borderWidth: 1.5,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  currencyRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  currencyLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  currSymbolCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
   },
