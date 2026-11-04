@@ -5,8 +5,13 @@ import { RootStackParamList } from '@/navigation/types';
 import { Screen, Text, Button, Card, Spacer, Divider } from '@/components/ui';
 import { CategoryIcon } from '@/components/common';
 import { useTheme } from '@/theme';
-import { useTransactionStore, useCategoryStore, useAccountStore } from '@/stores';
-import { formatCurrency, formatTime, formatDateHeader } from '@/utils';
+import { useTransactionStore, useCategoryStore, useAccountStore, useSettingsStore } from '@/stores';
+import {
+  formatRegionalCurrency,
+  formatRegionalDate,
+  formatTime,
+  formatConversionTrail,
+} from '@/utils';
 import {
   ArrowLeft,
   Copy,
@@ -17,17 +22,21 @@ import {
   Wallet,
   FileText,
   Hash,
+  Repeat,
+  Globe,
 } from 'lucide-react-native';
+import { SupportedCurrency } from '@/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TransactionDetail'>;
 
 export const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const { transactionId } = route.params;
 
   const { transactions, deleteTransaction, duplicateTransaction } = useTransactionStore();
   const { categories } = useCategoryStore();
   const { accounts, paymentMethods } = useAccountStore();
+  const { preferences } = useSettingsStore();
 
   const transaction = useMemo(() => {
     return transactions.find((t) => t.id === transactionId);
@@ -53,6 +62,16 @@ export const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) 
   const account = accounts.find((a) => a.id === transaction.accountId);
   const paymentMethod = paymentMethods.find((p) => p.id === transaction.paymentMethodId);
   const isExpense = transaction.type === 'expense';
+
+  const baseCurrency = (transaction.currencyCode as SupportedCurrency) || preferences.baseCurrency;
+  const trail = formatConversionTrail(
+    transaction.amountMinor,
+    baseCurrency,
+    transaction.originalAmountMinor,
+    transaction.originalCurrency,
+    transaction.exchangeRate,
+    preferences.numberFormat
+  );
 
   const handleDelete = () => {
     Alert.alert(
@@ -80,12 +99,7 @@ export const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) 
     }
   };
 
-  const formattedDate = new Date(transaction.occurredAt).toLocaleDateString('en-IN', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const formattedDate = formatRegionalDate(transaction.occurredAt, preferences.dateFormat);
 
   return (
     <Screen padding="none" scrollable>
@@ -135,13 +149,38 @@ export const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) 
             color={isExpense ? 'expense' : 'income'}
           >
             {isExpense ? '-' : '+'}
-            {formatCurrency(transaction.amountMinor)}
+            {formatRegionalCurrency(transaction.amountMinor, baseCurrency, {
+              numberFormat: preferences.numberFormat,
+            })}
           </Text>
+
+          {/* Foreign Currency Conversion Trail */}
+          {trail.isForeign && (
+            <View
+              style={[
+                styles.foreignBadge,
+                {
+                  backgroundColor: isDark ? '#1E293B' : '#F0FDF4',
+                  borderColor: isDark ? '#334155' : '#BBF7D0',
+                },
+              ]}
+            >
+              <Repeat size={14} color="#16A34A" />
+              <Text variant="bodyMedium" weight="600" style={{ color: '#16A34A', marginLeft: 6 }}>
+                Original: {trail.originalFormatted}
+              </Text>
+              {trail.rateFormatted ? (
+                <Text variant="caption" color="muted" style={{ marginLeft: 6 }}>
+                  (@ {trail.rateFormatted})
+                </Text>
+              ) : null}
+            </View>
+          )}
 
           <Spacer y="xs" />
 
           <Text variant="callout" color="muted">
-            {transaction.type.toUpperCase()} • {transaction.currencyCode}
+            {transaction.type.toUpperCase()} • {baseCurrency}
           </Text>
         </Card>
 
@@ -193,6 +232,41 @@ export const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) 
               {paymentMethod?.name || 'Cash'}
             </Text>
           </View>
+
+          {/* Foreign Currency Detail Rows if applicable */}
+          {trail.isForeign && (
+            <>
+              <Divider subtle />
+              <View style={styles.detailRow}>
+                <View style={styles.detailLabelRow}>
+                  <Globe size={18} color={theme.colors.primary} />
+                  <Text variant="bodyMedium" color="secondary">
+                    Foreign Amount
+                  </Text>
+                </View>
+                <Text variant="bodyMedium" weight="600" color="brand">
+                  {trail.originalFormatted}
+                </Text>
+              </View>
+
+              {trail.rateFormatted ? (
+                <>
+                  <Divider subtle />
+                  <View style={styles.detailRow}>
+                    <View style={styles.detailLabelRow}>
+                      <Repeat size={18} color={theme.colors.textSecondary} />
+                      <Text variant="bodyMedium" color="secondary">
+                        Applied Rate
+                      </Text>
+                    </View>
+                    <Text variant="bodyMedium" weight="500">
+                      1 {transaction.originalCurrency} = {trail.rateFormatted} {baseCurrency}
+                    </Text>
+                  </View>
+                </>
+              ) : null}
+            </>
+          )}
 
           {transaction.note && (
             <>
@@ -283,6 +357,16 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  foreignBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 8,
+    marginBottom: 4,
   },
   detailsCard: {
     gap: 12,

@@ -13,9 +13,14 @@ import { RootStackParamList } from '@/navigation/types';
 import { Screen, Text, Card, Spacer, Divider, Badge } from '@/components/ui';
 import { CategoryIcon } from '@/components/common';
 import { useTheme } from '@/theme';
-import { useTransactionStore, useCategoryStore, useAccountStore } from '@/stores';
 import {
-  formatCurrency,
+  useTransactionStore,
+  useCategoryStore,
+  useAccountStore,
+  useSettingsStore,
+} from '@/stores';
+import {
+  formatRegionalCurrency,
   formatTime,
   formatDateHeader,
   groupTransactionsByDate,
@@ -29,10 +34,12 @@ import {
   Plus,
   ArrowUpDown,
   RotateCcw,
+  Repeat,
 } from 'lucide-react-native';
+import { SupportedCurrency } from '@/types';
 
 export const LedgerScreen: React.FC = () => {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const {
@@ -44,6 +51,7 @@ export const LedgerScreen: React.FC = () => {
   } = useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
   const { accounts, paymentMethods, fetchAccountsAndMethods } = useAccountStore();
+  const { preferences, loadSettings } = useSettingsStore();
 
   const [searchText, setSearchText] = useState('');
   const [selectedType, setSelectedType] = useState<'all' | 'expense' | 'income'>('all');
@@ -55,6 +63,7 @@ export const LedgerScreen: React.FC = () => {
     applyFilters();
     fetchCategories();
     fetchAccountsAndMethods();
+    loadSettings();
   }, [selectedType, selectedCategoryId, selectedPeriod]);
 
   const applyFilters = () => {
@@ -99,7 +108,7 @@ export const LedgerScreen: React.FC = () => {
 
   // Group by date
   const groupedData = useMemo(() => {
-    return groupTransactionsByDate(filteredTransactions, formatDateHeader);
+    return groupTransactionsByDate(filteredTransactions);
   }, [filteredTransactions]);
 
   const handleUndo = async () => {
@@ -107,21 +116,38 @@ export const LedgerScreen: React.FC = () => {
   };
 
   return (
-    <Screen padding="none">
-      {/* Header & Search Bar */}
-      <View style={[styles.headerContainer, { backgroundColor: theme.colors.surface }]}>
-        <View style={styles.titleRow}>
-          <Text variant="h2" weight="700">
-            Transactions
-          </Text>
+    <Screen padding="none" scrollable>
+      {/* Top Search & Filter Bar */}
+      <View style={[styles.header, { backgroundColor: theme.colors.surface }]}>
+        <View style={styles.searchRow}>
+          <View
+            style={[
+              styles.searchInputWrap,
+              { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
+            ]}
+          >
+            <Search size={18} color={theme.colors.textMuted} />
+            <TextInput
+              style={[styles.searchInput, { color: theme.colors.textPrimary }]}
+              placeholder="Search by note or category..."
+              placeholderTextColor={theme.colors.textMuted}
+              value={searchText}
+              onChangeText={setSearchText}
+              onSubmitEditing={handleSearchSubmit}
+              returnKeyType="search"
+            />
+            {searchText.length > 0 && (
+              <TouchableOpacity onPress={handleClearSearch} style={styles.clearBtn}>
+                <X size={16} color={theme.colors.textMuted} />
+              </TouchableOpacity>
+            )}
+          </View>
+
           <TouchableOpacity
             style={[
               styles.filterToggleBtn,
-              {
-                backgroundColor: showFilters
-                  ? theme.colors.primarySubtle
-                  : theme.colors.surfaceSubtle,
-              },
+              showFilters && { backgroundColor: theme.colors.primarySubtle },
+              { borderColor: showFilters ? theme.colors.primary : theme.colors.border },
             ]}
             onPress={() => setShowFilters(!showFilters)}
           >
@@ -132,90 +158,131 @@ export const LedgerScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
 
-        <Spacer y="sm" />
-
-        {/* Search Input Box */}
-        <View
-          style={[
-            styles.searchBar,
-            {
-              backgroundColor: theme.colors.surfaceSubtle,
-              borderColor: theme.colors.borderSubtle,
-            },
-          ]}
-        >
-          <Search size={18} color={theme.colors.textMuted} />
-          <TextInput
-            style={[styles.searchInput, { color: theme.colors.textPrimary }]}
-            placeholder="Search notes or merchants..."
-            placeholderTextColor={theme.colors.textMuted}
-            value={searchText}
-            onChangeText={setSearchText}
-            onSubmitEditing={handleSearchSubmit}
-            returnKeyType="search"
-          />
-          {searchText.length > 0 && (
-            <TouchableOpacity onPress={handleClearSearch} style={styles.clearBtn}>
-              <X size={16} color={theme.colors.textMuted} />
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Expandable Filter Chips */}
+        {/* Filter Drawer */}
         {showFilters && (
-          <View style={styles.filtersSection}>
+          <View style={styles.filtersDrawer}>
             <Spacer y="sm" />
 
-            {/* Type selector */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChipRow}>
-              <Badge
-                label="All Types"
-                variant="neutral"
-                selected={selectedType === 'all'}
-                onPress={() => setSelectedType('all')}
-              />
-              <Badge
-                label="Expenses Only"
-                variant="expense"
-                selected={selectedType === 'expense'}
-                onPress={() => setSelectedType('expense')}
-              />
-              <Badge
-                label="Income Only"
-                variant="income"
-                selected={selectedType === 'income'}
-                onPress={() => setSelectedType('income')}
-              />
+            {/* Type Filter */}
+            <Text variant="captionMedium" color="muted">
+              TYPE
+            </Text>
+            <Spacer y="xs" />
+            <View style={styles.filterPillsRow}>
+              {(['all', 'expense', 'income'] as const).map((t) => (
+                <TouchableOpacity
+                  key={t}
+                  onPress={() => setSelectedType(t)}
+                  style={[
+                    styles.filterPill,
+                    selectedType === t && {
+                      backgroundColor: theme.colors.primary,
+                      borderColor: theme.colors.primary,
+                    },
+                    { borderColor: theme.colors.border },
+                  ]}
+                >
+                  <Text
+                    variant="caption"
+                    color={selectedType === t ? 'inverse' : 'secondary'}
+                    weight={selectedType === t ? '600' : '400'}
+                  >
+                    {t === 'all' ? 'All Types' : t === 'expense' ? 'Expenses' : 'Income'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Spacer y="sm" />
+
+            {/* Period Filter */}
+            <Text variant="captionMedium" color="muted">
+              TIME PERIOD
+            </Text>
+            <Spacer y="xs" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.periodScroll}>
+              {(
+                [
+                  { id: 'today', label: 'Today' },
+                  { id: 'this_week', label: 'This Week' },
+                  { id: 'this_month', label: 'This Month' },
+                  { id: 'last_month', label: 'Last Month' },
+                  { id: 'this_year', label: 'This Year' },
+                  { id: 'all', label: 'All Time' },
+                ] as const
+              ).map((p) => (
+                <TouchableOpacity
+                  key={p.id}
+                  onPress={() => setSelectedPeriod(p.id)}
+                  style={[
+                    styles.filterPill,
+                    selectedPeriod === p.id && {
+                      backgroundColor: theme.colors.primary,
+                      borderColor: theme.colors.primary,
+                    },
+                    { borderColor: theme.colors.border },
+                  ]}
+                >
+                  <Text
+                    variant="caption"
+                    color={selectedPeriod === p.id ? 'inverse' : 'secondary'}
+                    weight={selectedPeriod === p.id ? '600' : '400'}
+                  >
+                    {p.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
             </ScrollView>
 
-            <Spacer y="xs" />
+            <Spacer y="sm" />
 
-            {/* Period selector */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChipRow}>
-              <Badge
-                label="This Month"
-                variant="neutral"
-                selected={selectedPeriod === 'this_month'}
-                onPress={() => setSelectedPeriod('this_month')}
-              />
-              <Badge
-                label="Last Month"
-                variant="neutral"
-                selected={selectedPeriod === 'last_month'}
-                onPress={() => setSelectedPeriod('last_month')}
-              />
-              <Badge
-                label="This Year"
-                variant="neutral"
-                selected={selectedPeriod === 'this_year'}
-                onPress={() => setSelectedPeriod('this_year')}
-              />
-              <Badge
-                label="All Time"
-                variant="neutral"
-                selected={selectedPeriod === 'all'}
-                onPress={() => setSelectedPeriod('all')}
-              />
+            {/* Category Filter */}
+            <Text variant="captionMedium" color="muted">
+              CATEGORY
+            </Text>
+            <Spacer y="xs" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.periodScroll}>
+              <TouchableOpacity
+                onPress={() => setSelectedCategoryId('all')}
+                style={[
+                  styles.filterPill,
+                  selectedCategoryId === 'all' && {
+                    backgroundColor: theme.colors.primary,
+                    borderColor: theme.colors.primary,
+                  },
+                  { borderColor: theme.colors.border },
+                ]}
+              >
+                <Text
+                  variant="caption"
+                  color={selectedCategoryId === 'all' ? 'inverse' : 'secondary'}
+                  weight={selectedCategoryId === 'all' ? '600' : '400'}
+                >
+                  All
+                </Text>
+              </TouchableOpacity>
+              {categories.map((c) => (
+                <TouchableOpacity
+                  key={c.id}
+                  onPress={() => setSelectedCategoryId(c.id)}
+                  style={[
+                    styles.filterPill,
+                    selectedCategoryId === c.id && {
+                      backgroundColor: theme.colors.primary,
+                      borderColor: theme.colors.primary,
+                    },
+                    { borderColor: theme.colors.border },
+                  ]}
+                >
+                  <Text
+                    variant="caption"
+                    color={selectedCategoryId === c.id ? 'inverse' : 'secondary'}
+                    weight={selectedCategoryId === c.id ? '600' : '400'}
+                  >
+                    {c.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
             </ScrollView>
           </View>
         )}
@@ -267,12 +334,12 @@ export const LedgerScreen: React.FC = () => {
                 <View style={styles.groupSubtotals}>
                   {group.totalExpenseMinor > 0 && (
                     <Text variant="captionMedium" color="expense">
-                      -{formatCurrency(group.totalExpenseMinor)}
+                      -{formatRegionalCurrency(group.totalExpenseMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
                     </Text>
                   )}
                   {group.totalIncomeMinor > 0 && (
                     <Text variant="captionMedium" color="income">
-                      +{formatCurrency(group.totalIncomeMinor)}
+                      +{formatRegionalCurrency(group.totalIncomeMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
                     </Text>
                   )}
                 </View>
@@ -286,6 +353,13 @@ export const LedgerScreen: React.FC = () => {
                   const category = categories.find((c) => c.id === tx.categoryId);
                   const isExpense = tx.type === 'expense';
                   const isLast = idx === group.transactions.length - 1;
+                  const txCurrency = (tx.currencyCode as SupportedCurrency) || preferences.baseCurrency;
+
+                  const hasForeign = Boolean(
+                    tx.originalCurrency &&
+                    tx.originalCurrency !== tx.currencyCode &&
+                    tx.originalAmountMinor
+                  );
 
                   return (
                     <View key={tx.id}>
@@ -325,11 +399,25 @@ export const LedgerScreen: React.FC = () => {
                             color={isExpense ? 'expense' : 'income'}
                           >
                             {isExpense ? '-' : '+'}
-                            {formatCurrency(tx.amountMinor)}
+                            {formatRegionalCurrency(tx.amountMinor, txCurrency, {
+                              numberFormat: preferences.numberFormat,
+                            })}
                           </Text>
-                          <Text variant="caption" color="muted">
-                            {formatTime(tx.occurredAt)}
-                          </Text>
+                          {hasForeign ? (
+                            <View style={styles.foreignTagRow}>
+                              <Repeat size={10} color="#16A34A" />
+                              <Text variant="caption" weight="600" style={{ color: '#16A34A', marginLeft: 2 }}>
+                                {formatRegionalCurrency(
+                                  tx.originalAmountMinor!,
+                                  tx.originalCurrency as SupportedCurrency
+                                )}
+                              </Text>
+                            </View>
+                          ) : (
+                            <Text variant="caption" color="muted">
+                              {formatTime(tx.occurredAt)}
+                            </Text>
+                          )}
                         </View>
                       </TouchableOpacity>
                       {!isLast && <Divider subtle />}
@@ -341,75 +429,77 @@ export const LedgerScreen: React.FC = () => {
           ))
         )}
 
-        <Spacer y="4xl" />
+        <Spacer y="3xl" />
       </ScrollView>
-
-      {/* Floating Add CTA */}
-      <TouchableOpacity
-        style={[styles.fab, { backgroundColor: theme.colors.primary }]}
-        activeOpacity={0.85}
-        onPress={() => navigation.navigate('AddTransaction', { defaultType: 'expense' })}
-      >
-        <Plus size={26} color="#FFFFFF" />
-      </TouchableOpacity>
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  headerContainer: {
+  header: {
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 12,
   },
-  titleRow: {
+  searchRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
   },
-  filterToggleBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  searchBar: {
+  searchInputWrap: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
     height: 42,
     borderRadius: 12,
     borderWidth: 1,
+    gap: 8,
   },
   searchInput: {
     flex: 1,
-    marginLeft: 8,
     fontSize: 14,
+    paddingVertical: 0,
   },
   clearBtn: {
     padding: 4,
   },
-  filtersSection: {
-    paddingTop: 4,
+  filterToggleBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  filterChipRow: {
+  filtersDrawer: {
+    marginTop: 8,
+  },
+  filterPillsRow: {
+    flexDirection: 'row',
     gap: 8,
-    paddingVertical: 2,
+  },
+  filterPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginRight: 6,
+  },
+  periodScroll: {
+    flexDirection: 'row',
   },
   undoBanner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderColor: '#E2E8F0',
+    paddingVertical: 12,
   },
   undoBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
   },
   listContainer: {
     paddingHorizontal: 16,
@@ -417,8 +507,7 @@ const styles = StyleSheet.create({
   },
   emptyContainer: {
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
+    paddingVertical: 48,
   },
   dateGroup: {
     marginBottom: 16,
@@ -428,14 +517,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 4,
-    marginBottom: 6,
   },
   groupSubtotals: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   groupCard: {
-    overflow: 'hidden',
+    borderRadius: 14,
   },
   txRow: {
     flexDirection: 'row',
@@ -444,33 +532,23 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   catIconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
   },
   txInfo: {
     flex: 1,
+    marginLeft: 12,
     marginRight: 8,
   },
   txAmountWrap: {
     alignItems: 'flex-end',
   },
-  fab: {
-    position: 'absolute',
-    bottom: 24,
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: 'center',
+  foreignTagRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
+    marginTop: 2,
   },
 });

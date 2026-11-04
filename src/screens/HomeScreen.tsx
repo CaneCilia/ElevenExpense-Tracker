@@ -6,8 +6,18 @@ import { RootStackParamList } from '@/navigation/types';
 import { Screen, Text, Card, Spacer, Divider } from '@/components/ui';
 import { CategoryIcon } from '@/components/common';
 import { useTheme } from '@/theme';
-import { useTransactionStore, useCategoryStore, useAccountStore, usePurchaseStore } from '@/stores';
-import { formatCurrency, formatTime, getPeriodBounds } from '@/utils';
+import {
+  useTransactionStore,
+  useCategoryStore,
+  useAccountStore,
+  usePurchaseStore,
+  useSettingsStore,
+} from '@/stores';
+import {
+  formatRegionalCurrency,
+  formatTime,
+  getPeriodBounds,
+} from '@/utils';
 import {
   TrendingUp,
   TrendingDown,
@@ -18,7 +28,9 @@ import {
   Sun,
   Moon,
   ShoppingBag,
+  Repeat,
 } from 'lucide-react-native';
+import { SupportedCurrency } from '@/types';
 
 export const HomeScreen: React.FC = () => {
   const { theme, isDark, toggleMode } = useTheme();
@@ -28,6 +40,7 @@ export const HomeScreen: React.FC = () => {
   const { categories, fetchCategories } = useCategoryStore();
   const { accounts, paymentMethods, fetchAccountsAndMethods } = useAccountStore();
   const { lists, fetchLists } = usePurchaseStore();
+  const { preferences, loadSettings } = useSettingsStore();
 
   const bounds = useMemo(() => getPeriodBounds('this_month'), []);
 
@@ -36,6 +49,7 @@ export const HomeScreen: React.FC = () => {
     fetchCategories();
     fetchAccountsAndMethods();
     fetchLists();
+    loadSettings();
   }, []);
 
   const handleRefresh = async () => {
@@ -44,6 +58,7 @@ export const HomeScreen: React.FC = () => {
       fetchCategories(),
       fetchAccountsAndMethods(),
       fetchLists(),
+      loadSettings(),
     ]);
   };
 
@@ -108,7 +123,10 @@ export const HomeScreen: React.FC = () => {
             weight="700"
             color={summary.netMinor >= 0 ? 'primary' : 'expense'}
           >
-            {formatCurrency(summary.netMinor, { showSign: true })}
+            {formatRegionalCurrency(summary.netMinor, preferences.baseCurrency, {
+              showSign: true,
+              numberFormat: preferences.numberFormat,
+            })}
           </Text>
 
           <Spacer y="md" />
@@ -126,7 +144,7 @@ export const HomeScreen: React.FC = () => {
                   Total Income
                 </Text>
                 <Text variant="amountMedium" color="income">
-                  +{formatCurrency(summary.totalIncomeMinor)}
+                  +{formatRegionalCurrency(summary.totalIncomeMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
                 </Text>
               </View>
             </View>
@@ -142,7 +160,7 @@ export const HomeScreen: React.FC = () => {
                   Total Expenses
                 </Text>
                 <Text variant="amountMedium" color="expense">
-                  -{formatCurrency(summary.totalExpenseMinor)}
+                  -{formatRegionalCurrency(summary.totalExpenseMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
                 </Text>
               </View>
             </View>
@@ -160,121 +178,80 @@ export const HomeScreen: React.FC = () => {
         >
           <View style={styles.todayLeft}>
             <Clock size={16} color={theme.colors.textSecondary} />
-            <Text variant="bodyMedium">Spent Today</Text>
+            <Text variant="bodyMedium" color="secondary">
+              Today's Outflow
+            </Text>
           </View>
-          <Text variant="amountMedium" color="expense">
-            {formatCurrency(todaySpendingMinor)}
+          <Text variant="subtitle" weight="700" color="expense">
+            {formatRegionalCurrency(todaySpendingMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
           </Text>
         </View>
 
         <Spacer y="lg" />
 
-        {/* Quick Action CTAs */}
-        <View style={styles.actionsRow}>
+        {/* Quick Action Buttons Row */}
+        <View style={styles.quickActionsRow}>
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: theme.colors.expense }]}
-            activeOpacity={0.8}
+            style={[styles.actionBtn, { backgroundColor: theme.colors.expenseSubtle }]}
             onPress={() => navigation.navigate('AddTransaction', { defaultType: 'expense' })}
+            activeOpacity={0.8}
           >
-            <MinusCircle size={20} color="#FFFFFF" />
-            <Text variant="bodyMedium" weight="600" color="inverse">
+            <MinusCircle size={22} color={theme.colors.expense} />
+            <Spacer y="xs" />
+            <Text variant="captionMedium" color="expense" weight="600">
               Add Expense
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: theme.colors.income }]}
-            activeOpacity={0.8}
+            style={[styles.actionBtn, { backgroundColor: theme.colors.incomeSubtle }]}
             onPress={() => navigation.navigate('AddTransaction', { defaultType: 'income' })}
+            activeOpacity={0.8}
           >
-            <PlusCircle size={20} color="#FFFFFF" />
-            <Text variant="bodyMedium" weight="600" color="inverse">
+            <PlusCircle size={22} color={theme.colors.income} />
+            <Spacer y="xs" />
+            <Text variant="captionMedium" color="income" weight="600">
               Add Income
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: isDark ? '#1E293B' : '#EEF2FF' }]}
+            onPress={() => (navigation as any).navigate('PlannerTab')}
+            activeOpacity={0.8}
+          >
+            <ShoppingBag size={22} color={theme.colors.primary} />
+            <Spacer y="xs" />
+            <Text variant="captionMedium" color="brand" weight="600">
+              Planner
             </Text>
           </TouchableOpacity>
         </View>
 
-        <Spacer y="md" />
-
-        {/* Smart Purchase Planner Banner */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={() => navigation.navigate('MainTabs', { screen: 'Planner' })}
-        >
-          <Card
-            variant="elevated"
-            padding="md"
-            style={{
-              backgroundColor: theme.colors.surface,
-              borderRadius: 14,
-              borderWidth: 1,
-              borderColor: 'rgba(99, 102, 241, 0.25)',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 }}>
-              <View
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 10,
-                  backgroundColor: 'rgba(99, 102, 241, 0.12)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginRight: 12,
-                }}
-              >
-                <ShoppingBag size={20} color={theme.colors.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text variant="bodyMedium" weight="700">
-                  Purchase Planner
-                </Text>
-                <Text variant="caption" color="muted">
-                  {lists.filter((l) => l.status === 'active').length > 0
-                    ? `${lists.filter((l) => l.status === 'active').length} active shopping lists`
-                    : 'Plan purchases & auto-record expenses'}
-                </Text>
-              </View>
-            </View>
-
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Text variant="captionMedium" color="brand">
-                Open
-              </Text>
-              <ArrowRight size={14} color={theme.colors.primary} />
-            </View>
-          </Card>
-        </TouchableOpacity>
-
-        <Spacer y="lg" />
+        <Spacer y="xl" />
 
         {/* Recent Transactions Section */}
         <View style={styles.sectionHeader}>
           <Text variant="h3" weight="600">
-            Recent Activity
+            Recent Transactions
           </Text>
-          {transactions.length > 0 && (
-            <TouchableOpacity
-              style={styles.seeAllBtn}
-              onPress={() => navigation.navigate('MainTabs', { screen: 'Ledger' })}
-            >
-              <Text variant="captionMedium" color="brand">
-                View All
-              </Text>
-              <ArrowRight size={14} color={theme.colors.primary} />
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            onPress={() => (navigation as any).navigate('LedgerTab')}
+            style={styles.seeAllBtn}
+          >
+            <Text variant="captionMedium" color="brand" weight="600">
+              See All
+            </Text>
+            <ArrowRight size={14} color={theme.colors.primary} />
+          </TouchableOpacity>
         </View>
 
         <Spacer y="sm" />
 
         {recentTransactions.length === 0 ? (
           <Card variant="flat" padding="lg" style={styles.emptyCard}>
-            <Text variant="body" color="secondary" align="center">
-              No transactions recorded this month.
+            <Text variant="bodyMedium" color="muted" align="center">
+              No transactions recorded yet this month.
             </Text>
             <Spacer y="xs" />
             <Text variant="caption" color="muted" align="center">
@@ -282,18 +259,26 @@ export const HomeScreen: React.FC = () => {
             </Text>
           </Card>
         ) : (
-          <Card variant="flat" padding="none" style={styles.txListCard}>
-            {recentTransactions.map((tx, index) => {
+          <Card variant="flat" padding="none">
+            {recentTransactions.map((tx, idx) => {
               const category = categories.find((c) => c.id === tx.categoryId);
               const isExpense = tx.type === 'expense';
-              const isLast = index === recentTransactions.length - 1;
+              const isLast = idx === recentTransactions.length - 1;
+              const txCurrency = (tx.currencyCode as SupportedCurrency) || preferences.baseCurrency;
+              const hasForeign = Boolean(
+                tx.originalCurrency &&
+                tx.originalCurrency !== tx.currencyCode &&
+                tx.originalAmountMinor
+              );
 
               return (
                 <View key={tx.id}>
                   <TouchableOpacity
                     style={styles.txRow}
                     activeOpacity={0.7}
-                    onPress={() => navigation.navigate('TransactionDetail', { transactionId: tx.id })}
+                    onPress={() =>
+                      navigation.navigate('TransactionDetail', { transactionId: tx.id })
+                    }
                   >
                     <View
                       style={[
@@ -324,11 +309,25 @@ export const HomeScreen: React.FC = () => {
                         color={isExpense ? 'expense' : 'income'}
                       >
                         {isExpense ? '-' : '+'}
-                        {formatCurrency(tx.amountMinor)}
+                        {formatRegionalCurrency(tx.amountMinor, txCurrency, {
+                          numberFormat: preferences.numberFormat,
+                        })}
                       </Text>
-                      <Text variant="caption" color="muted">
-                        {formatTime(tx.occurredAt)}
-                      </Text>
+                      {hasForeign ? (
+                        <View style={styles.foreignTagRow}>
+                          <Repeat size={10} color="#16A34A" />
+                          <Text variant="caption" weight="600" style={{ color: '#16A34A', marginLeft: 2 }}>
+                            {formatRegionalCurrency(
+                              tx.originalAmountMinor!,
+                              tx.originalCurrency as SupportedCurrency
+                            )}
+                          </Text>
+                        </View>
+                      ) : (
+                        <Text variant="caption" color="muted">
+                          {formatTime(tx.occurredAt)}
+                        </Text>
+                      )}
                     </View>
                   </TouchableOpacity>
                   {!isLast && <Divider subtle />}
@@ -362,7 +361,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   heroCard: {
-    width: '100%',
+    borderRadius: 16,
   },
   summaryRow: {
     flexDirection: 'row',
@@ -387,7 +386,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
   },
   todayLeft: {
@@ -395,23 +394,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  actionsRow: {
+  quickActionsRow: {
     flexDirection: 'row',
     gap: 12,
   },
   actionBtn: {
     flex: 1,
-    height: 48,
+    height: 76,
     borderRadius: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    alignItems: 'center',
   },
   sectionHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
+    alignItems: 'center',
   },
   seeAllBtn: {
     flexDirection: 'row',
@@ -419,11 +416,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   emptyCard: {
+    borderRadius: 14,
     alignItems: 'center',
-    paddingVertical: 24,
-  },
-  txListCard: {
-    overflow: 'hidden',
   },
   txRow: {
     flexDirection: 'row',
@@ -432,18 +426,23 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   catIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
   },
   txDetails: {
     flex: 1,
+    marginLeft: 12,
     marginRight: 8,
   },
   txAmountCol: {
     alignItems: 'flex-end',
+  },
+  foreignTagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 2,
   },
 });
