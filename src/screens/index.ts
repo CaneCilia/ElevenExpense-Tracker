@@ -9,4 +9,5 @@ export * from './CategoryManagerScreen';
 export * from './AccountManagerScreen';
 export * from './PurchaseListsScreen';
 export * from './PurchaseListDetailScreen';
+export * from './CompletePurchaseScreen';
 
