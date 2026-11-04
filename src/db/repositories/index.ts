@@ -3,4 +3,5 @@ export * from './categoryRepository';
 export * from './accountRepository';
 export * from './budgetRepository';
 export * from './purchaseListRepository';
+export * from './wishlistRepository';
 
