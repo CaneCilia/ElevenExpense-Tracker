@@ -47,7 +47,7 @@ export interface ExchangeRate {
 ---
 
 ## 3. Database Migration V4
-- Add columns to `transactions`:
+- Added columns to `transactions`:
   - `original_amount_minor INTEGER`
   - `original_currency TEXT DEFAULT 'INR'`
   - `exchange_rate REAL DEFAULT 1.0`
@@ -57,18 +57,22 @@ export interface ExchangeRate {
   - `rate REAL NOT NULL`
   - `updated_at TEXT NOT NULL`
   - `PRIMARY KEY (base_currency, target_currency)`
+- Table `user_preferences`:
+  - `key TEXT PRIMARY KEY`
+  - `value TEXT NOT NULL`
+  - `updated_at TEXT NOT NULL`
 
 ---
 
 ## 4. Phase 3 Phased Step-by-Step Execution Plan
 
-- [ ] **Step 1: Domain Types & Config Constants** (`src/types/currency.ts`, `src/types/index.ts`)
-- [ ] **Step 2: Database Schema & Migration V4** (`src/db/schema.ts`, `src/db/migrations.ts`)
-- [ ] **Step 3: Currency Rates Repository & Service** (`src/db/repositories/currencyRepository.ts`)
-- [ ] **Step 4: Currency Calculations, Formatting Utilities & Unit Tests** (`src/utils/multiCurrency.ts`, `test/currency_logic.test.ts`)
-- [ ] **Step 5: Zustand Settings & Regional Preferences Store** (`src/stores/settingsStore.ts`)
-- [ ] **Step 6: UI Component - Currency Selector & Regional Preferences Picker** (`src/components/currency/...`)
-- [ ] **Step 7: Update SettingsScreen with Regional Configuration** (`src/screens/SettingsScreen.tsx`)
-- [ ] **Step 8: Multi-Currency Transaction Entry in AddTransactionScreen** (`src/screens/AddTransactionScreen.tsx`)
-- [ ] **Step 9: Multi-Currency Display in Transaction Ledger & Details** (`src/screens/LedgerScreen.tsx`, `src/screens/TransactionDetailScreen.tsx`)
-- [ ] **Step 10: Full Verification & Checklist Completion** (`Docs/phase3.md`)
+- [x] **Step 1: Domain Types & Config Constants** (`src/types/currency.ts`, `src/types/index.ts`) [Commit: `9c04df9`]
+- [x] **Step 2: Database Schema & Migration V4** (`src/db/schema.ts`, `src/db/migrations.ts`) [Commit: `ef22d10`]
+- [x] **Step 3: Currency Rates Repository & Service** (`src/db/repositories/currencyRepository.ts`) [Commit: `20023f4`]
+- [x] **Step 4: Currency Calculations, Formatting Utilities & Unit Tests** (`src/utils/multiCurrency.ts`, `test/currency_logic.test.ts`) [Commit: `9ab6a86`]
+- [x] **Step 5: Zustand Settings & Regional Preferences Store** (`src/stores/settingsStore.ts`) [Commit: `8b35e47`]
+- [x] **Step 6: UI Component - Currency Selector & Regional Preferences Picker** (`src/components/currency/...`) [Commit: `8fdd799`]
+- [x] **Step 7: Update SettingsScreen with Regional Configuration** (`src/screens/SettingsScreen.tsx`) [Commit: `44b85ed`]
+- [x] **Step 8: Multi-Currency Transaction Entry in AddTransactionScreen** (`src/screens/AddTransactionScreen.tsx`) [Commit: `41c166a`]
+- [x] **Step 9: Multi-Currency Display in Transaction Ledger & Details** (`src/screens/LedgerScreen.tsx`, `src/screens/TransactionDetailScreen.tsx`, `src/screens/HomeScreen.tsx`) [Commit: `0045964`]
+- [x] **Step 10: Full Verification & Checklist Completion** (`Docs/phase3.md`)
