@@ -24,6 +24,9 @@ import {
   Hash,
   Repeat,
   Globe,
+  Store,
+  Receipt,
+  CheckCircle,
 } from 'lucide-react-native';
 import { SupportedCurrency } from '@/types';
 
@@ -218,6 +221,62 @@ export const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) 
               {account?.name || 'Default Account'}
             </Text>
           </View>
+
+          <Divider subtle />
+
+          <View style={styles.detailRow}>
+            <View style={styles.detailLabelRow}>
+              {transaction.isOnline ? (
+                <Globe size={18} color={theme.colors.primary} />
+              ) : (
+                <Store size={18} color={theme.colors.textSecondary} />
+              )}
+              <Text variant="bodyMedium" color="secondary">
+                Channel
+              </Text>
+            </View>
+            <Text
+              variant="bodyMedium"
+              weight="600"
+              color={transaction.isOnline ? 'primary' : 'secondary'}
+            >
+              {transaction.isOnline ? 'Online Purchase' : 'In-Store / Offline'}
+            </Text>
+          </View>
+
+          {transaction.merchant && (
+            <>
+              <Divider subtle />
+              <View style={styles.detailRow}>
+                <View style={styles.detailLabelRow}>
+                  <Store size={18} color={theme.colors.textSecondary} />
+                  <Text variant="bodyMedium" color="secondary">
+                    Merchant / Store
+                  </Text>
+                </View>
+                <Text variant="bodyMedium" weight="600">
+                  {transaction.merchant}
+                </Text>
+              </View>
+            </>
+          )}
+
+          {transaction.referenceNumber && (
+            <>
+              <Divider subtle />
+              <View style={styles.detailRow}>
+                <View style={styles.detailLabelRow}>
+                  <Hash size={18} color={theme.colors.textSecondary} />
+                  <Text variant="bodyMedium" color="secondary">
+                    Payment Reference / UTR
+                  </Text>
+                </View>
+                <Text variant="bodyMedium" weight="500">
+                  {transaction.referenceNumber}
+                </Text>
+              </View>
+            </>
+          )}
 
           <Divider subtle />
 

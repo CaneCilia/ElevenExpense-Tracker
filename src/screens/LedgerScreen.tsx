@@ -35,8 +35,12 @@ import {
   ArrowUpDown,
   RotateCcw,
   Repeat,
+  Globe,
+  Store,
+  AlertTriangle,
 } from 'lucide-react-native';
 import { SupportedCurrency } from '@/types';
+import { DuplicateReviewModal } from '@/components/payment';
 
 export const LedgerScreen: React.FC = () => {
   const { theme, isDark } = useTheme();
@@ -47,6 +51,8 @@ export const LedgerScreen: React.FC = () => {
     fetchTransactions,
     lastDeletedTransaction,
     undoDelete,
+    duplicateCandidates,
+    deleteTransaction,
     isLoading,
   } = useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
@@ -57,14 +63,16 @@ export const LedgerScreen: React.FC = () => {
   const [selectedType, setSelectedType] = useState<'all' | 'expense' | 'income'>('all');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>('this_month');
+  const [channelFilter, setChannelFilter] = useState<'all' | 'online' | 'offline'>('all');
   const [showFilters, setShowFilters] = useState(false);
+  const [duplicateModalVisible, setDuplicateModalVisible] = useState(false);
 
   useEffect(() => {
     applyFilters();
     fetchCategories();
     fetchAccountsAndMethods();
     loadSettings();
-  }, [selectedType, selectedCategoryId, selectedPeriod]);
+  }, [selectedType, selectedCategoryId, selectedPeriod, channelFilter]);
 
   const applyFilters = () => {
     const bounds = getPeriodBounds(selectedPeriod);
@@ -74,6 +82,7 @@ export const LedgerScreen: React.FC = () => {
       startDate: selectedPeriod === 'all' ? undefined : bounds.start,
       endDate: selectedPeriod === 'all' ? undefined : bounds.end,
       search: searchText.trim() || undefined,
+      isOnline: channelFilter === 'all' ? undefined : channelFilter === 'online',
     });
   };
 
@@ -95,16 +104,24 @@ export const LedgerScreen: React.FC = () => {
 
   // Filter transactions locally if searching in real-time
   const filteredTransactions = useMemo(() => {
-    if (!searchText.trim()) return transactions;
+    let result = transactions;
+    if (channelFilter === 'online') {
+      result = result.filter((t) => t.isOnline);
+    } else if (channelFilter === 'offline') {
+      result = result.filter((t) => !t.isOnline);
+    }
+
+    if (!searchText.trim()) return result;
     const q = searchText.toLowerCase();
-    return transactions.filter((t) => {
+    return result.filter((t) => {
       const cat = categories.find((c) => c.id === t.categoryId);
       return (
         (t.note && t.note.toLowerCase().includes(q)) ||
+        (t.merchant && t.merchant.toLowerCase().includes(q)) ||
         (cat && cat.name.toLowerCase().includes(q))
       );
     });
-  }, [transactions, searchText, categories]);
+  }, [transactions, searchText, categories, channelFilter]);
 
   // Group by date
   const groupedData = useMemo(() => {
@@ -188,6 +205,44 @@ export const LedgerScreen: React.FC = () => {
                     weight={selectedType === t ? '600' : '400'}
                   >
                     {t === 'all' ? 'All Types' : t === 'expense' ? 'Expenses' : 'Income'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Spacer y="sm" />
+
+            {/* Online / Offline Channel Filter */}
+            <Text variant="captionMedium" color="muted">
+              PAYMENT CHANNEL
+            </Text>
+            <Spacer y="xs" />
+            <View style={styles.filterPillsRow}>
+              {(
+                [
+                  { id: 'all', label: 'All Channels' },
+                  { id: 'online', label: 'Online Only' },
+                  { id: 'offline', label: 'In-Store Only' },
+                ] as const
+              ).map((ch) => (
+                <TouchableOpacity
+                  key={ch.id}
+                  onPress={() => setChannelFilter(ch.id)}
+                  style={[
+                    styles.filterPill,
+                    channelFilter === ch.id && {
+                      backgroundColor: theme.colors.primary,
+                      borderColor: theme.colors.primary,
+                    },
+                    { borderColor: theme.colors.border },
+                  ]}
+                >
+                  <Text
+                    variant="caption"
+                    color={channelFilter === ch.id ? 'inverse' : 'secondary'}
+                    weight={channelFilter === ch.id ? '600' : '400'}
+                  >
+                    {ch.label}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -290,6 +345,26 @@ export const LedgerScreen: React.FC = () => {
 
       <Divider subtle />
 
+      {/* Potential Duplicates Alert Banner */}
+      {duplicateCandidates.length > 0 && (
+        <View style={[styles.duplicateBanner, { backgroundColor: theme.colors.warning + '18', borderColor: theme.colors.warning + '40' }]}>
+          <View style={styles.duplicateBannerContent}>
+            <AlertTriangle size={18} color={theme.colors.warning} />
+            <Text variant="captionMedium" weight="600" color="secondary" style={{ flex: 1, marginLeft: 8 }}>
+              {duplicateCandidates.length} potential duplicate expense{duplicateCandidates.length > 1 ? 's' : ''} detected
+            </Text>
+            <TouchableOpacity
+              onPress={() => setDuplicateModalVisible(true)}
+              style={[styles.reviewBtn, { backgroundColor: theme.colors.warning }]}
+            >
+              <Text variant="captionSmall" weight="700" color="inverse">
+                Review
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
       {/* Undo Toast Banner if item was deleted */}
       {lastDeletedTransaction && (
         <View style={[styles.undoBanner, { backgroundColor: theme.colors.surfaceElevated }]}>
@@ -384,10 +459,16 @@ export const LedgerScreen: React.FC = () => {
                         </View>
 
                         <View style={styles.txInfo}>
-                          <Text variant="bodyMedium" weight="600" numberOfLines={1}>
-                            {category?.name || 'General'}
-                          </Text>
+                          <View style={styles.txTitleRow}>
+                            <Text variant="bodyMedium" weight="600" numberOfLines={1} style={{ flexShrink: 1 }}>
+                              {tx.merchant || category?.name || 'General'}
+                            </Text>
+                            {tx.isOnline ? (
+                              <Globe size={13} color={theme.colors.primary} style={{ marginLeft: 6 }} />
+                            ) : null}
+                          </View>
                           <Text variant="caption" color="muted" numberOfLines={1}>
+                            {tx.merchant ? `${category?.name || 'General'} • ` : ''}
                             {tx.note || formatTime(tx.occurredAt)}
                           </Text>
                         </View>
@@ -431,6 +512,15 @@ export const LedgerScreen: React.FC = () => {
 
         <Spacer y="3xl" />
       </ScrollView>
+
+      {/* Duplicate Review Modal */}
+      <DuplicateReviewModal
+        visible={duplicateModalVisible}
+        duplicates={duplicateCandidates}
+        currencyCode={preferences.baseCurrency}
+        onConfirmProceed={() => setDuplicateModalVisible(false)}
+        onCancel={() => setDuplicateModalVisible(false)}
+      />
     </Screen>
   );
 };
@@ -546,9 +636,31 @@ const styles = StyleSheet.create({
   txAmountWrap: {
     alignItems: 'flex-end',
   },
+  txTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   foreignTagRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 2,
+  },
+  duplicateBanner: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    marginBottom: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 10,
+  },
+  duplicateBannerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  reviewBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
 });
