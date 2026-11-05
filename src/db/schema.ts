@@ -178,3 +178,18 @@ export const SCHEMA_V5_PAYMENT_TRACKING = `
   CREATE INDEX IF NOT EXISTS idx_transactions_is_online ON transactions (is_online);
 `;
 
+export const SCHEMA_V6_BUDGET_PLANNER = `
+  CREATE TABLE IF NOT EXISTS budget_alerts (
+    id TEXT PRIMARY KEY,
+    budget_id TEXT NOT NULL,
+    threshold INTEGER NOT NULL,
+    triggered_at TEXT NOT NULL,
+    is_acknowledged INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (budget_id) REFERENCES budgets (id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_budget_alerts_budget_id ON budget_alerts (budget_id);
+  CREATE INDEX IF NOT EXISTS idx_budgets_period ON budgets (period);
+`;
+
+

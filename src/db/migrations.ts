@@ -5,6 +5,7 @@ import {
   SCHEMA_V3_WISHLIST,
   SCHEMA_V4_MULTI_CURRENCY,
   SCHEMA_V5_PAYMENT_TRACKING,
+  SCHEMA_V6_BUDGET_PLANNER,
 } from './schema';
 import { seedInitialData } from './seed';
 
@@ -165,6 +166,23 @@ const MIGRATIONS: Migration[] = [
           [m.id, m.name, m.channel, m.icon, m.isDefault, m.region, m.channel, m.online, m.offline]
         );
       }
+    },
+  },
+  {
+    version: 6,
+    up: async (db) => {
+      // Add Phase 5 Smart Budget Planner columns
+      try {
+        await db.runAsync('ALTER TABLE budgets ADD COLUMN name TEXT;');
+      } catch (_) {}
+      try {
+        await db.runAsync("ALTER TABLE budgets ADD COLUMN alert_thresholds TEXT DEFAULT '50,75,90,100';");
+      } catch (_) {}
+      try {
+        await db.runAsync('ALTER TABLE budgets ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1;');
+      } catch (_) {}
+
+      await db.execAsync(SCHEMA_V6_BUDGET_PLANNER);
     },
   },
 ];
