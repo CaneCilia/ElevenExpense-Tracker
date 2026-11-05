@@ -133,7 +133,7 @@ export const LedgerScreen: React.FC = () => {
   };
 
   return (
-    <Screen padding="none" scrollable>
+    <Screen padding="none" scrollable={false}>
       {/* Top Search & Filter Bar */}
       <View style={[styles.header, { backgroundColor: theme.colors.surface }]}>
         <View style={styles.searchRow}>
