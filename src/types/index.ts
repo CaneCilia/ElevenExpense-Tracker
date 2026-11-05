@@ -43,15 +43,6 @@ export interface Category {
   sortOrder?: number;
 }
 
-export interface Budget {
-  id: string;
-  categoryId?: string; // Optional: null/undefined = overall monthly budget
-  period: 'monthly';
-  limitMinor: number;
-  startDate: string;
-  endDate: string;
-}
-
 export interface Transfer {
   id: string;
   sourceAccountId: string;
@@ -65,3 +56,4 @@ export * from './purchase';
 export * from './wishlist';
 export * from './currency';
 export * from './payment';
+export * from './budget';
