@@ -7,5 +7,6 @@ export * from './wishlistCalculations';
 export * from './multiCurrency';
 export * from './paymentClassification';
 export * from './budgetCalculations';
+export * from './recurringCalculations';
 
 
