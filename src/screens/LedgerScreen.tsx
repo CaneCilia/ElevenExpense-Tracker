@@ -10,7 +10,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@/navigation/types';
-import { Screen, Text, Card, Spacer, Divider, Badge } from '@/components/ui';
+import { Screen, Text, Card, Spacer, Divider, Button } from '@/components/ui';
 import { CategoryIcon } from '@/components/common';
 import { useTheme } from '@/theme';
 import {
@@ -30,14 +30,15 @@ import {
 import {
   Search,
   X,
-  Filter,
+  SlidersHorizontal,
   Plus,
   ArrowUpDown,
   RotateCcw,
   Repeat,
   Globe,
-  Store,
   AlertTriangle,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react-native';
 import { SupportedCurrency } from '@/types';
 import { DuplicateReviewModal } from '@/components/payment';
@@ -132,10 +133,37 @@ export const LedgerScreen: React.FC = () => {
     await undoDelete();
   };
 
+  const isCustomFiltered =
+    selectedType !== 'all' ||
+    selectedCategoryId !== 'all' ||
+    selectedPeriod !== 'this_month' ||
+    channelFilter !== 'all';
+
   return (
     <Screen padding="none" scrollable={false}>
-      {/* Top Search & Filter Bar */}
-      <View style={[styles.header, { backgroundColor: theme.colors.surface }]}>
+      {/* Top Header & Search Control */}
+      <View style={[styles.header, { backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border }]}>
+        <View style={styles.topTitleRow}>
+          <View>
+            <Text variant="captionMedium" color="muted">
+              TRANSACTION HISTORY
+            </Text>
+            <Text variant="h2" weight="700">
+              Ledger
+            </Text>
+          </View>
+
+          <Button
+            title="Add"
+            size="sm"
+            variant="primary"
+            onPress={() => navigation.navigate('AddTransaction')}
+            leadingIcon={<Plus size={15} color="#FFFFFF" />}
+          />
+        </View>
+
+        <Spacer y="sm" />
+
         <View style={styles.searchRow}>
           <View
             style={[
@@ -143,10 +171,10 @@ export const LedgerScreen: React.FC = () => {
               { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
             ]}
           >
-            <Search size={18} color={theme.colors.textMuted} />
+            <Search size={16} color={theme.colors.textMuted} />
             <TextInput
               style={[styles.searchInput, { color: theme.colors.textPrimary }]}
-              placeholder="Search by note or category..."
+              placeholder="Search by name, note, category..."
               placeholderTextColor={theme.colors.textMuted}
               value={searchText}
               onChangeText={setSearchText}
@@ -154,8 +182,8 @@ export const LedgerScreen: React.FC = () => {
               returnKeyType="search"
             />
             {searchText.length > 0 && (
-              <TouchableOpacity onPress={handleClearSearch} style={styles.clearBtn}>
-                <X size={16} color={theme.colors.textMuted} />
+              <TouchableOpacity onPress={handleClearSearch} style={styles.clearBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <X size={15} color={theme.colors.textMuted} />
               </TouchableOpacity>
             )}
           </View>
@@ -163,99 +191,113 @@ export const LedgerScreen: React.FC = () => {
           <TouchableOpacity
             style={[
               styles.filterToggleBtn,
-              showFilters && { backgroundColor: theme.colors.primarySubtle },
+              (showFilters || isCustomFiltered) && {
+                backgroundColor: theme.colors.primarySubtle,
+                borderColor: theme.colors.primary,
+              },
               { borderColor: showFilters ? theme.colors.primary : theme.colors.border },
             ]}
             onPress={() => setShowFilters(!showFilters)}
+            activeOpacity={0.7}
           >
-            <Filter
-              size={18}
-              color={showFilters ? theme.colors.primary : theme.colors.textSecondary}
+            <SlidersHorizontal
+              size={16}
+              color={showFilters || isCustomFiltered ? theme.colors.primary : theme.colors.textSecondary}
             />
           </TouchableOpacity>
         </View>
 
-        {/* Filter Drawer */}
+        {/* Quick Filter Horizontal Scroll */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.quickFilterRow}
+        >
+          {(['all', 'expense', 'income'] as const).map((t) => (
+            <TouchableOpacity
+              key={t}
+              onPress={() => setSelectedType(t)}
+              style={[
+                styles.quickFilterChip,
+                selectedType === t
+                  ? { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }
+                  : { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
+              ]}
+              activeOpacity={0.7}
+            >
+              <Text
+                variant="captionMedium"
+                color={selectedType === t ? 'inverse' : 'secondary'}
+                weight={selectedType === t ? '600' : '400'}
+              >
+                {t === 'all' ? 'All' : t === 'expense' ? 'Expenses' : 'Income'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+
+          <View style={styles.verticalSeparator} />
+
+          {(
+            [
+              { id: 'all', label: 'All Channels' },
+              { id: 'online', label: 'Online' },
+              { id: 'offline', label: 'In-Store' },
+            ] as const
+          ).map((ch) => (
+            <TouchableOpacity
+              key={ch.id}
+              onPress={() => setChannelFilter(ch.id)}
+              style={[
+                styles.quickFilterChip,
+                channelFilter === ch.id
+                  ? { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }
+                  : { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
+              ]}
+              activeOpacity={0.7}
+            >
+              <Text
+                variant="captionMedium"
+                color={channelFilter === ch.id ? 'inverse' : 'secondary'}
+                weight={channelFilter === ch.id ? '600' : '400'}
+              >
+                {ch.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {/* Expandable Advanced Filter Drawer */}
         {showFilters && (
-          <View style={styles.filtersDrawer}>
-            <Spacer y="sm" />
-
-            {/* Type Filter */}
-            <Text variant="captionMedium" color="muted">
-              TYPE
-            </Text>
-            <Spacer y="xs" />
-            <View style={styles.filterPillsRow}>
-              {(['all', 'expense', 'income'] as const).map((t) => (
+          <View style={[styles.advancedFiltersDrawer, { borderTopColor: theme.colors.border }]}>
+            <View style={styles.drawerHeaderRow}>
+              <Text variant="captionMedium" color="muted">
+                ADVANCED FILTER CRITERIA
+              </Text>
+              {isCustomFiltered && (
                 <TouchableOpacity
-                  key={t}
-                  onPress={() => setSelectedType(t)}
-                  style={[
-                    styles.filterPill,
-                    selectedType === t && {
-                      backgroundColor: theme.colors.primary,
-                      borderColor: theme.colors.primary,
-                    },
-                    { borderColor: theme.colors.border },
-                  ]}
+                  onPress={() => {
+                    setSelectedType('all');
+                    setSelectedCategoryId('all');
+                    setSelectedPeriod('this_month');
+                    setChannelFilter('all');
+                  }}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Text
-                    variant="caption"
-                    color={selectedType === t ? 'inverse' : 'secondary'}
-                    weight={selectedType === t ? '600' : '400'}
-                  >
-                    {t === 'all' ? 'All Types' : t === 'expense' ? 'Expenses' : 'Income'}
+                  <Text variant="caption" color="brand" weight="600">
+                    Reset
                   </Text>
                 </TouchableOpacity>
-              ))}
+              )}
             </View>
 
-            <Spacer y="sm" />
-
-            {/* Online / Offline Channel Filter */}
-            <Text variant="captionMedium" color="muted">
-              PAYMENT CHANNEL
-            </Text>
             <Spacer y="xs" />
-            <View style={styles.filterPillsRow}>
-              {(
-                [
-                  { id: 'all', label: 'All Channels' },
-                  { id: 'online', label: 'Online Only' },
-                  { id: 'offline', label: 'In-Store Only' },
-                ] as const
-              ).map((ch) => (
-                <TouchableOpacity
-                  key={ch.id}
-                  onPress={() => setChannelFilter(ch.id)}
-                  style={[
-                    styles.filterPill,
-                    channelFilter === ch.id && {
-                      backgroundColor: theme.colors.primary,
-                      borderColor: theme.colors.primary,
-                    },
-                    { borderColor: theme.colors.border },
-                  ]}
-                >
-                  <Text
-                    variant="caption"
-                    color={channelFilter === ch.id ? 'inverse' : 'secondary'}
-                    weight={channelFilter === ch.id ? '600' : '400'}
-                  >
-                    {ch.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <Spacer y="sm" />
 
             {/* Period Filter */}
-            <Text variant="captionMedium" color="muted">
-              TIME PERIOD
+            <Text variant="caption" color="secondary" weight="600">
+              Period
             </Text>
             <Spacer y="xs" />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.periodScroll}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.periodScroll}>
               {(
                 [
                   { id: 'today', label: 'Today' },
@@ -270,18 +312,19 @@ export const LedgerScreen: React.FC = () => {
                   key={p.id}
                   onPress={() => setSelectedPeriod(p.id)}
                   style={[
-                    styles.filterPill,
+                    styles.drawerPill,
                     selectedPeriod === p.id && {
-                      backgroundColor: theme.colors.primary,
+                      backgroundColor: theme.colors.primarySubtle,
                       borderColor: theme.colors.primary,
                     },
-                    { borderColor: theme.colors.border },
+                    { borderColor: selectedPeriod === p.id ? theme.colors.primary : theme.colors.border },
                   ]}
+                  activeOpacity={0.7}
                 >
                   <Text
                     variant="caption"
-                    color={selectedPeriod === p.id ? 'inverse' : 'secondary'}
-                    weight={selectedPeriod === p.id ? '600' : '400'}
+                    color={selectedPeriod === p.id ? 'brand' : 'secondary'}
+                    weight={selectedPeriod === p.id ? '700' : '400'}
                   >
                     {p.label}
                   </Text>
@@ -292,28 +335,29 @@ export const LedgerScreen: React.FC = () => {
             <Spacer y="sm" />
 
             {/* Category Filter */}
-            <Text variant="captionMedium" color="muted">
-              CATEGORY
+            <Text variant="caption" color="secondary" weight="600">
+              Category
             </Text>
             <Spacer y="xs" />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.periodScroll}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.periodScroll}>
               <TouchableOpacity
                 onPress={() => setSelectedCategoryId('all')}
                 style={[
-                  styles.filterPill,
+                  styles.drawerPill,
                   selectedCategoryId === 'all' && {
-                    backgroundColor: theme.colors.primary,
+                    backgroundColor: theme.colors.primarySubtle,
                     borderColor: theme.colors.primary,
                   },
-                  { borderColor: theme.colors.border },
+                  { borderColor: selectedCategoryId === 'all' ? theme.colors.primary : theme.colors.border },
                 ]}
+                activeOpacity={0.7}
               >
                 <Text
                   variant="caption"
-                  color={selectedCategoryId === 'all' ? 'inverse' : 'secondary'}
-                  weight={selectedCategoryId === 'all' ? '600' : '400'}
+                  color={selectedCategoryId === 'all' ? 'brand' : 'secondary'}
+                  weight={selectedCategoryId === 'all' ? '700' : '400'}
                 >
-                  All
+                  All Categories
                 </Text>
               </TouchableOpacity>
               {categories.map((c) => (
@@ -321,18 +365,19 @@ export const LedgerScreen: React.FC = () => {
                   key={c.id}
                   onPress={() => setSelectedCategoryId(c.id)}
                   style={[
-                    styles.filterPill,
+                    styles.drawerPill,
                     selectedCategoryId === c.id && {
-                      backgroundColor: theme.colors.primary,
+                      backgroundColor: theme.colors.primarySubtle,
                       borderColor: theme.colors.primary,
                     },
-                    { borderColor: theme.colors.border },
+                    { borderColor: selectedCategoryId === c.id ? theme.colors.primary : theme.colors.border },
                   ]}
+                  activeOpacity={0.7}
                 >
                   <Text
                     variant="caption"
-                    color={selectedCategoryId === c.id ? 'inverse' : 'secondary'}
-                    weight={selectedCategoryId === c.id ? '600' : '400'}
+                    color={selectedCategoryId === c.id ? 'brand' : 'secondary'}
+                    weight={selectedCategoryId === c.id ? '700' : '400'}
                   >
                     {c.name}
                   </Text>
@@ -342,8 +387,6 @@ export const LedgerScreen: React.FC = () => {
           </View>
         )}
       </View>
-
-      <Divider subtle />
 
       {/* Potential Duplicates Alert Banner */}
       {duplicateCandidates.length > 0 && (
@@ -384,36 +427,50 @@ export const LedgerScreen: React.FC = () => {
       <ScrollView
         contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={applyFilters} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={applyFilters}
+            tintColor={theme.colors.primary}
+          />
+        }
       >
         {groupedData.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <ArrowUpDown size={48} color={theme.colors.textMuted} />
+            <View style={[styles.emptyIconCircle, { backgroundColor: theme.colors.surfaceSubtle }]}>
+              <ArrowUpDown size={36} color={theme.colors.textMuted} />
+            </View>
             <Spacer y="md" />
-            <Text variant="h3" color="secondary" align="center">
+            <Text variant="h3" weight="700" color="primary" align="center">
               No transactions found
             </Text>
             <Spacer y="xs" />
-            <Text variant="callout" color="muted" align="center">
-              Try adjusting your search terms or filters.
+            <Text variant="body" color="muted" align="center" style={{ maxWidth: 280 }}>
+              Try adjusting your search query, dates, or filter criteria.
             </Text>
+            <Spacer y="lg" />
+            <Button
+              title="Add Transaction"
+              size="sm"
+              onPress={() => navigation.navigate('AddTransaction')}
+            />
           </View>
         ) : (
           groupedData.map((group) => (
             <View key={group.dateKey} style={styles.dateGroup}>
               {/* Group Header with Date & Subtotals */}
               <View style={styles.groupHeader}>
-                <Text variant="subtitle" weight="700">
-                  {group.dateHeader}
+                <Text variant="captionMedium" weight="700" color="muted">
+                  {group.dateHeader.toUpperCase()}
                 </Text>
                 <View style={styles.groupSubtotals}>
                   {group.totalExpenseMinor > 0 && (
-                    <Text variant="captionMedium" color="expense">
+                    <Text variant="caption" weight="600" color="expense">
                       -{formatRegionalCurrency(group.totalExpenseMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
                     </Text>
                   )}
                   {group.totalIncomeMinor > 0 && (
-                    <Text variant="captionMedium" color="income">
+                    <Text variant="caption" weight="600" color="income">
                       +{formatRegionalCurrency(group.totalIncomeMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
                     </Text>
                   )}
@@ -448,12 +505,12 @@ export const LedgerScreen: React.FC = () => {
                         <View
                           style={[
                             styles.catIconWrap,
-                            { backgroundColor: (category?.colorKey || '#64748B') + '20' },
+                            { backgroundColor: (category?.colorKey || '#64748B') + '18' },
                           ]}
                         >
                           <CategoryIcon
                             iconKey={category?.iconKey || 'MoreHorizontal'}
-                            size={20}
+                            size={18}
                             color={category?.colorKey || '#64748B'}
                           />
                         </View>
@@ -468,15 +525,15 @@ export const LedgerScreen: React.FC = () => {
                             ) : null}
                           </View>
                           <Text variant="caption" color="muted" numberOfLines={1}>
-                            {tx.merchant ? `${category?.name || 'General'} • ` : ''}
-                            {tx.note || formatTime(tx.occurredAt)}
+                            {category?.name ? `${category.name} · ` : ''}{formatTime(tx.occurredAt)}
+                            {tx.note ? ` · ${tx.note}` : ''}
                           </Text>
                         </View>
 
                         <View style={styles.txAmountWrap}>
                           <Text
                             variant="amountMedium"
-                            weight="600"
+                            weight="700"
                             color={isExpense ? 'expense' : 'income'}
                           >
                             {isExpense ? '-' : '+'}
@@ -494,11 +551,7 @@ export const LedgerScreen: React.FC = () => {
                                 )}
                               </Text>
                             </View>
-                          ) : (
-                            <Text variant="caption" color="muted">
-                              {formatTime(tx.occurredAt)}
-                            </Text>
-                          )}
+                          ) : null}
                         </View>
                       </TouchableOpacity>
                       {!isLast && <Divider subtle />}
@@ -528,20 +581,26 @@ export const LedgerScreen: React.FC = () => {
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  topTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   searchInputWrap: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    height: 42,
+    height: 40,
     borderRadius: 12,
     borderWidth: 1,
     gap: 8,
@@ -555,29 +614,52 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   filterToggleBtn: {
-    width: 42,
-    height: 42,
+    width: 40,
+    height: 40,
     borderRadius: 12,
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  filtersDrawer: {
-    marginTop: 8,
-  },
-  filterPillsRow: {
+  quickFilterRow: {
     flexDirection: 'row',
-    gap: 8,
+    alignItems: 'center',
+    gap: 6,
+    paddingTop: 10,
+    paddingBottom: 4,
   },
-  filterPill: {
+  quickFilterChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  verticalSeparator: {
+    width: 1,
+    height: 18,
+    backgroundColor: 'rgba(0,0,0,0.1)',
+    marginHorizontal: 4,
+  },
+  advancedFiltersDrawer: {
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  drawerHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  drawerPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
     borderWidth: 1,
     marginRight: 6,
   },
   periodScroll: {
     flexDirection: 'row',
+    paddingVertical: 2,
   },
   undoBanner: {
     flexDirection: 'row',
@@ -593,11 +675,19 @@ const styles = StyleSheet.create({
   },
   listContainer: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 14,
+    paddingBottom: 32,
   },
   emptyContainer: {
     alignItems: 'center',
-    paddingVertical: 48,
+    paddingVertical: 56,
+  },
+  emptyIconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dateGroup: {
     marginBottom: 16,
@@ -606,20 +696,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
   },
   groupSubtotals: {
     flexDirection: 'row',
     gap: 8,
   },
   groupCard: {
-    borderRadius: 14,
+    borderRadius: 16,
+    overflow: 'hidden',
   },
   txRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 13,
   },
   catIconWrap: {
     width: 38,
