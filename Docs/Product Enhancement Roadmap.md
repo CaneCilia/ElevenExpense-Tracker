@@ -343,6 +343,7 @@ Ireland:
 
 ## PHASE 4 – Online and Offline Payment Tracking
 
+**Status:** ✅ Completed (Specification: Docs/phase4.md)
 **Objective:** Provide a unified view of how users spend money across different payment methods.
 
 ### Execution
@@ -420,11 +421,11 @@ Detect potentially duplicated expenses using:
 Allow users to review and confirm potential duplicates.
 
 ### Deliverables
-- Payment method management.
-- Online purchase tracker.
-- Transaction classification.
-- Duplicate detection.
-- Payment analytics.
+- [x] Payment method management (src/types/payment.ts, src/db/repositories/paymentMethodRepository.ts, src/components/payment/PaymentMethodSelector.tsx).
+- [x] Online purchase tracker (src/screens/OnlinePurchasesScreen.tsx, src/components/payment/OnlineSpendingCard.tsx).
+- [x] Transaction classification (src/utils/paymentClassification.ts).
+- [x] Duplicate detection (src/utils/paymentClassification.ts, src/components/payment/DuplicateReviewModal.tsx).
+- [x] Payment analytics (src/stores/accountStore.ts, src/stores/transactionStore.ts).
 
 ### Acceptance criteria
 - Every expense can be associated with a payment method.
@@ -436,6 +437,7 @@ Allow users to review and confirm potential duplicates.
 
 ## PHASE 5 – Smart Budget Planner
 
+**Status:** ✅ Completed (Specification: Docs/phase5.md)
 **Objective:** Help users control their spending before and after purchases.
 
 ### Execution
@@ -481,11 +483,11 @@ Introduce alerts for:
 Thresholds must be configurable.
 
 ### Deliverables
-- Budget creation and management.
-- Category-based budgets.
-- Purchase budget integration.
-- Budget notifications.
-- Budget analytics.
+- [x] Budget creation and management (src/types/budget.ts, src/db/repositories/budgetRepository.ts, src/screens/BudgetsScreen.tsx).
+- [x] Category-based budgets (src/components/budget/BudgetProgressBar.tsx, src/stores/budgetStore.ts).
+- [x] Purchase budget integration (src/components/budget/PurchaseBudgetPreviewCard.tsx, src/screens/PurchaseListDetailScreen.tsx, src/screens/CompletePurchaseScreen.tsx).
+- [x] Budget notifications (src/components/budget/BudgetAlertBanner.tsx, src/utils/budgetCalculations.ts).
+- [x] Budget analytics (src/utils/budgetCalculations.ts, test/budget_planner.test.ts).
 
 ### Acceptance criteria
 - Budget calculations reflect confirmed expenses.
