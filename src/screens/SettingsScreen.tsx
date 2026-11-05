@@ -27,7 +27,6 @@ import {
   DollarSign,
   Download,
   Upload,
-  ShieldCheck,
   Tag,
   CreditCard,
   ChevronRight,
@@ -100,23 +99,6 @@ export const SettingsScreen: React.FC = () => {
         </View>
 
         <Spacer y="md" />
-
-        {/* Offline & Privacy Banner */}
-        <Card variant="flat" padding="md" style={[styles.privacyCard, { backgroundColor: theme.colors.primarySubtle }]}>
-          <View style={styles.privacyRow}>
-            <ShieldCheck size={28} color={theme.colors.primary} />
-            <View style={styles.privacyTextCol}>
-              <Text variant="subtitle" weight="600" color="brand">
-                100% Offline & Private
-              </Text>
-              <Text variant="caption" color="secondary">
-                Your financial data never leaves your device. SQLite database with WAL persistence.
-              </Text>
-            </View>
-          </View>
-        </Card>
-
-        <Spacer y="lg" />
 
         {/* Section: Regional & Currency Configuration */}
         <RegionalPreferencesCard
@@ -349,54 +331,8 @@ const styles = StyleSheet.create({
   header: {
     paddingVertical: 4,
   },
-  privacyCard: {
-    borderRadius: 16,
-  },
-  privacyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  privacyTextCol: {
-    flex: 1,
-  },
   sectionTitle: {
     paddingHorizontal: 4,
-  },
-  ratesCard: {
-    borderRadius: 16,
-  },
-  ratesHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  ratesTitleCol: {
-    flex: 1,
-  },
-  editRatesBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  ratesGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  rateBadge: {
-    flex: 1,
-    minWidth: 95,
-    padding: 10,
-    borderRadius: 10,
-    alignItems: 'center',
-    gap: 2,
-  },
-  rateFlag: {
-    fontSize: 18,
-    marginBottom: 2,
   },
   themeOptionsRow: {
     flexDirection: 'row',
