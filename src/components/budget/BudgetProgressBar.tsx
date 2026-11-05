@@ -27,13 +27,13 @@ export const BudgetProgressBar: React.FC<Props> = ({
   const getTierColor = () => {
     switch (tier) {
       case 'safe':
-        return '#10B981'; // Green
+        return theme.colors.income;
       case 'caution':
-        return '#F59E0B'; // Yellow/Amber (50%)
+        return theme.colors.warning;
       case 'warning':
-        return '#F97316'; // Orange (75-90%)
+        return isDark ? '#FB923C' : '#EA580C';
       case 'exceeded':
-        return '#EF4444'; // Red (100%+)
+        return theme.colors.expense;
       default:
         return theme.colors.primary;
     }
@@ -46,7 +46,7 @@ export const BudgetProgressBar: React.FC<Props> = ({
   return (
     <View style={styles.container}>
       {/* Track bar */}
-      <View style={[styles.track, { backgroundColor: isDark ? '#334155' : '#E2E8F0' }]}>
+      <View style={[styles.track, { backgroundColor: isDark ? '#1E2330' : '#E4E4E7' }]}>
         <View
           style={[
             styles.fill,

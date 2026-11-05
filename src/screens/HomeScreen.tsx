@@ -3,7 +3,7 @@ import { View, StyleSheet, TouchableOpacity, ScrollView, RefreshControl } from '
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@/navigation/types';
-import { Screen, Text, Card, Spacer, Divider } from '@/components/ui';
+import { Screen, Text, Card, Spacer, Divider, Button } from '@/components/ui';
 import { CategoryIcon } from '@/components/common';
 import { useTheme } from '@/theme';
 import {
@@ -13,12 +13,15 @@ import {
   usePurchaseStore,
   useSettingsStore,
   useRecurringStore,
+  useBudgetStore,
 } from '@/stores';
 import { RecurringReminderBanner } from '@/components/recurring';
+import { BudgetProgressBar } from '@/components/budget';
 import {
   formatRegionalCurrency,
   formatTime,
   getPeriodBounds,
+  evaluateBudget,
 } from '@/utils';
 import {
   TrendingUp,
@@ -32,6 +35,7 @@ import {
   ShoppingBag,
   Repeat,
   Globe,
+  Target,
 } from 'lucide-react-native';
 import { SupportedCurrency } from '@/types';
 
@@ -45,6 +49,7 @@ export const HomeScreen: React.FC = () => {
   const { lists, fetchLists } = usePurchaseStore();
   const { preferences, loadSettings } = useSettingsStore();
   const { fetchRecurring, getReminders } = useRecurringStore();
+  const { budgets, fetchBudgets } = useBudgetStore();
 
   const bounds = useMemo(() => getPeriodBounds('this_month'), []);
 
@@ -54,6 +59,7 @@ export const HomeScreen: React.FC = () => {
     fetchAccountsAndMethods();
     fetchLists();
     fetchRecurring();
+    fetchBudgets();
     loadSettings();
   }, []);
 
@@ -64,11 +70,26 @@ export const HomeScreen: React.FC = () => {
       fetchAccountsAndMethods(),
       fetchLists(),
       fetchRecurring(),
+      fetchBudgets(),
       loadSettings(),
     ]);
   };
 
   const recurringReminders = getReminders();
+
+  // Active Monthly Budget & Real-time Evaluation
+  const monthlyBudget = useMemo(() => {
+    return (
+      budgets.find((b) => b.period === 'monthly' && !b.categoryId) ||
+      budgets.find((b) => !b.categoryId) ||
+      budgets[0]
+    );
+  }, [budgets]);
+
+  const monthlyEvaluation = useMemo(() => {
+    if (!monthlyBudget) return null;
+    return evaluateBudget(monthlyBudget, transactions);
+  }, [monthlyBudget, transactions]);
 
   // Calculate Today's Spending
   const todaySpendingMinor = useMemo(() => {
@@ -266,6 +287,61 @@ export const HomeScreen: React.FC = () => {
           currencyCode={preferences.baseCurrency}
           onPressViewAll={() => navigation.navigate('Subscriptions')}
         />
+
+        {/* Monthly Budget Cap & Navigation Card */}
+        <Card variant="flat" padding="md" style={styles.budgetCard}>
+          <View style={styles.budgetHeaderRow}>
+            <View style={styles.budgetTitleLeft}>
+              <View style={[styles.budgetIconBox, { backgroundColor: theme.colors.surfaceSubtle }]}>
+                <Target size={16} color={theme.colors.textPrimary} />
+              </View>
+              <View>
+                <Text variant="captionMedium" color="muted">
+                  MONTHLY BUDGET CAP
+                </Text>
+                <Text variant="bodyMedium" weight="700">
+                  {monthlyBudget ? monthlyBudget.name || 'Monthly Spending Target' : 'Spending Target'}
+                </Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Budgets')}
+              style={styles.manageBudgetBtn}
+              activeOpacity={0.7}
+            >
+              <Text variant="captionMedium" color="brand" weight="600">
+                Manage
+              </Text>
+              <ArrowRight size={13} color={theme.colors.primary} />
+            </TouchableOpacity>
+          </View>
+
+          <Spacer y="sm" />
+
+          {monthlyEvaluation ? (
+            <BudgetProgressBar
+              spentMinor={monthlyEvaluation.spentMinor}
+              limitMinor={monthlyEvaluation.limitMinor}
+              percentageUsed={monthlyEvaluation.percentage}
+              tier={monthlyEvaluation.tier}
+              currencyCode={preferences.baseCurrency}
+              showDetails={true}
+            />
+          ) : (
+            <View style={styles.noBudgetRow}>
+              <Text variant="caption" color="muted" style={styles.noBudgetText}>
+                Set a monthly budget cap to monitor spending limits and track thresholds.
+              </Text>
+              <Button
+                title="Set Budget"
+                size="sm"
+                variant="outline"
+                onPress={() => navigation.navigate('Budgets')}
+              />
+            </View>
+          )}
+        </Card>
 
         <Spacer y="lg" />
 
@@ -493,5 +569,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 2,
+  },
+  budgetCard: {
+    borderRadius: 14,
+    marginTop: 12,
+  },
+  budgetHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  budgetTitleLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  budgetIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  manageBudgetBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  noBudgetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 4,
+  },
+  noBudgetText: {
+    flex: 1,
   },
 });
