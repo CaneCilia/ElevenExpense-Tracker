@@ -12,7 +12,9 @@ import {
   useAccountStore,
   usePurchaseStore,
   useSettingsStore,
+  useRecurringStore,
 } from '@/stores';
+import { RecurringReminderBanner } from '@/components/recurring';
 import {
   formatRegionalCurrency,
   formatTime,
@@ -42,6 +44,7 @@ export const HomeScreen: React.FC = () => {
   const { accounts, paymentMethods, fetchAccountsAndMethods } = useAccountStore();
   const { lists, fetchLists } = usePurchaseStore();
   const { preferences, loadSettings } = useSettingsStore();
+  const { fetchRecurring, getReminders } = useRecurringStore();
 
   const bounds = useMemo(() => getPeriodBounds('this_month'), []);
 
@@ -50,6 +53,7 @@ export const HomeScreen: React.FC = () => {
     fetchCategories();
     fetchAccountsAndMethods();
     fetchLists();
+    fetchRecurring();
     loadSettings();
   }, []);
 
@@ -59,9 +63,12 @@ export const HomeScreen: React.FC = () => {
       fetchCategories(),
       fetchAccountsAndMethods(),
       fetchLists(),
+      fetchRecurring(),
       loadSettings(),
     ]);
   };
+
+  const recurringReminders = getReminders();
 
   // Calculate Today's Spending
   const todaySpendingMinor = useMemo(() => {
@@ -241,7 +248,39 @@ export const HomeScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
 
-        <Spacer y="xl" />
+        <Spacer y="md" />
+
+        {/* Subscriptions & Recurring Banner */}
+        <TouchableOpacity
+          style={[
+            styles.subscriptionBanner,
+            { backgroundColor: isDark ? '#2D1F3D' : '#F5F3FF', borderColor: isDark ? '#5B21B6' : '#DDD6FE' },
+          ]}
+          onPress={() => navigation.navigate('Subscriptions')}
+          activeOpacity={0.8}
+        >
+          <View style={styles.todayLeft}>
+            <Repeat size={18} color={isDark ? '#C084FC' : '#7C3AED'} />
+            <Text variant="captionMedium" weight="600" style={{ color: isDark ? '#E9D5FF' : '#6D28D9' }}>
+              Subscriptions & Recurring
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Text variant="caption" weight="600" style={{ color: isDark ? '#C084FC' : '#7C3AED' }}>
+              Manage
+            </Text>
+            <ArrowRight size={14} color={isDark ? '#C084FC' : '#7C3AED'} />
+          </View>
+        </TouchableOpacity>
+
+        {/* Urgent Recurring Reminders */}
+        <RecurringReminderBanner
+          reminders={recurringReminders}
+          currencyCode={preferences.baseCurrency}
+          onPressViewAll={() => navigation.navigate('Subscriptions')}
+        />
+
+        <Spacer y="lg" />
 
         {/* Recent Transactions Section */}
         <View style={styles.sectionHeader}>
@@ -394,6 +433,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   todayPill: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  subscriptionBanner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',

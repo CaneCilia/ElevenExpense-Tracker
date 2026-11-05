@@ -34,6 +34,7 @@ export type RootStackParamList = {
     itemId: string;
   };
   OnlinePurchases: undefined;
+  Subscriptions: undefined;
 };
 
 declare global {

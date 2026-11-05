@@ -33,6 +33,7 @@ import {
   ChevronRight,
   RefreshCw,
   TrendingUp,
+  Repeat,
 } from 'lucide-react-native';
 import { RegionalPreferencesCard, ExchangeRateModal } from '@/components/currency';
 import { CURRENCIES, SupportedCurrency } from '@/types';
@@ -357,6 +358,28 @@ export const SettingsScreen: React.FC = () => {
                 </Text>
                 <Text variant="caption" color="muted">
                   {paymentMethods.length} methods (UPI, Cash, Cards)
+                </Text>
+              </View>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textMuted} />
+          </TouchableOpacity>
+
+          <Divider subtle />
+
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => (navigation as any).navigate('Subscriptions')}
+          >
+            <View style={styles.actionLeft}>
+              <View style={[styles.actionIconWrap, { backgroundColor: isDark ? '#2D1F3D' : '#F3E8FF' }]}>
+                <Repeat size={18} color={isDark ? '#C084FC' : '#9333EA'} />
+              </View>
+              <View>
+                <Text variant="bodyMedium" weight="500">
+                  Subscriptions & Recurring
+                </Text>
+                <Text variant="caption" color="muted">
+                  Manage Netflix, gym, bills & payment calendar
                 </Text>
               </View>
             </View>
