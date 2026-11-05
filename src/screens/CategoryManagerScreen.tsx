@@ -38,7 +38,7 @@ const AVAILABLE_ICONS = [
   'Film',
   'HeartPulse',
   'GraduationCap',
-  'Sparkles',
+  'Tag',
   'Briefcase',
   'Laptop',
   'TrendingUp',

@@ -149,7 +149,7 @@ export const POPULAR_SUBSCRIPTION_TEMPLATES: SubscriptionTemplate[] = [
   { name: 'YouTube Premium', categoryName: 'Entertainment', defaultFrequency: 'monthly', suggestedTier: 'Individual', iconName: 'Youtube', color: '#FF0000' },
   { name: 'Apple One / iCloud', categoryName: 'Subscriptions', defaultFrequency: 'monthly', suggestedTier: 'iCloud+ 50GB', iconName: 'Cloud', color: '#0070C9' },
   { name: 'Google One', categoryName: 'Subscriptions', defaultFrequency: 'monthly', suggestedTier: '100GB Basic', iconName: 'Cloud', color: '#4285F4' },
-  { name: 'ChatGPT Plus', categoryName: 'Subscriptions', defaultFrequency: 'monthly', suggestedTier: 'Plus Plan', iconName: 'Bot', color: '#10A37F' },
+  { name: 'Productivity Software', categoryName: 'Subscriptions', defaultFrequency: 'monthly', suggestedTier: 'Professional', iconName: 'Cpu', color: '#10A37F' },
   { name: 'Disney+ / Hotstar', categoryName: 'Entertainment', defaultFrequency: 'yearly', suggestedTier: 'Super Plan', iconName: 'Tv', color: '#113CCF' },
   { name: 'Broadband / WiFi', categoryName: 'Bills', defaultFrequency: 'monthly', suggestedTier: 'Fiber 100 Mbps', iconName: 'Wifi', color: '#8B5CF6' },
   { name: 'Gym / Fitness', categoryName: 'Healthcare', defaultFrequency: 'monthly', suggestedTier: 'Monthly Pass', iconName: 'Dumbbell', color: '#EC4899' },

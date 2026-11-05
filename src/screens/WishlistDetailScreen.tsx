@@ -32,7 +32,6 @@ import {
   ExternalLink,
   Plus,
   Minus,
-  Sparkles,
   X,
 } from 'lucide-react-native';
 

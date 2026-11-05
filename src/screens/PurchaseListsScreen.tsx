@@ -26,7 +26,7 @@ import {
   Layers,
   X,
   TrendingUp,
-  Sparkles,
+  Bookmark,
 } from 'lucide-react-native';
 
 type FilterType = 'all' | 'active' | 'completed' | 'archived';
@@ -181,7 +181,7 @@ export const PurchaseListsScreen: React.FC = () => {
           onPress={() => setPlannerSection('wishlist')}
           activeOpacity={0.7}
         >
-          <Sparkles
+          <Bookmark
             size={16}
             color={plannerSection === 'wishlist' ? theme.colors.primary : theme.colors.textMuted}
           />

@@ -35,7 +35,7 @@ import { AddRecurringModal } from './AddRecurringModal';
 import {
   Plus,
   ArrowLeft,
-  Sparkles,
+  CalendarCheck,
   Calendar,
   Layers,
   CheckCircle,
@@ -215,25 +215,25 @@ export const SubscriptionsScreen: React.FC = () => {
         <TouchableOpacity
           style={[
             styles.scanBanner,
-            { backgroundColor: isDark ? '#2D1F3D' : '#F5F3FF', borderColor: isDark ? '#5B21B6' : '#DDD6FE' },
+            { backgroundColor: isDark ? '#1E293B' : '#F8FAFC', borderColor: theme.colors.borderSubtle },
           ]}
           onPress={handleScan}
           activeOpacity={0.8}
         >
           <View style={styles.scanLeft}>
-            <Sparkles size={20} color={isDark ? '#C084FC' : '#7C3AED'} />
+            <CalendarCheck size={20} color={theme.colors.primary} />
             <Spacer x="sm" />
             <View>
-              <Text variant="captionMedium" weight="700" style={{ color: isDark ? '#E9D5FF' : '#6D28D9' }}>
-                Auto-Detect Recurring Payments
+              <Text variant="captionMedium" weight="700">
+                Recurring Bill Scanner
               </Text>
               <Text variant="caption" color="muted">
-                Scan your past transactions for repeating services
+                Find repeating charges from your transaction records
               </Text>
             </View>
           </View>
-          <Text variant="captionMedium" weight="600" style={{ color: isDark ? '#C084FC' : '#7C3AED' }}>
-            Scan Now
+          <Text variant="captionMedium" weight="600" color="primary">
+            Scan Ledger
           </Text>
         </TouchableOpacity>
 

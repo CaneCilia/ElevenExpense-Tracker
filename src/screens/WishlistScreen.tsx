@@ -19,7 +19,7 @@ import { WishlistItem, WishlistPriority, WishlistStatus } from '@/types';
 import { formatCurrency, toMinorUnits, filterWishlistItems, validateWishlistItem } from '@/utils';
 import {
   Plus,
-  Sparkles,
+  Bookmark,
   Search,
   X,
   PiggyBank,
@@ -327,7 +327,7 @@ export const WishlistScreen: React.FC = () => {
                 { backgroundColor: theme.colors.surfaceSubtle },
               ]}
             >
-              <Sparkles size={40} color={theme.colors.textMuted} />
+              <Bookmark size={40} color={theme.colors.textMuted} />
             </View>
             <Text variant="h4" weight="semibold" style={styles.emptyTitle}>
               No {activeStatus !== 'all' ? activeStatus : ''} wishlist items found

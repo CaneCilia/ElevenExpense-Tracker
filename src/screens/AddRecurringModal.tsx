@@ -21,7 +21,7 @@ import {
 } from '@/types';
 import { useRecurringStore, useCategoryStore, useAccountStore, useSettingsStore } from '@/stores';
 import { parseAmountToMinor, formatRegionalCurrency } from '@/utils';
-import { X, Sparkles } from 'lucide-react-native';
+import { X, Bookmark } from 'lucide-react-native';
 
 interface Props {
   visible: boolean;
@@ -189,7 +189,7 @@ export const AddRecurringModal: React.FC<Props> = ({
           {!editItem && (
             <View>
               <View style={styles.templateHeader}>
-                <Sparkles size={16} color={theme.colors.primary} />
+                <Bookmark size={16} color={theme.colors.primary} />
                 <Spacer x="xs" />
                 <Text variant="captionMedium" weight="700" color="secondary">
                   POPULAR SUBSCRIPTIONS

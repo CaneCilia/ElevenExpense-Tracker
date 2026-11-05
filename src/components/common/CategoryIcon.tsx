@@ -16,6 +16,7 @@ import {
   Gift,
   PlusCircle,
   HelpCircle,
+  Tag,
   LucideProps,
 } from 'lucide-react-native';
 
@@ -29,6 +30,7 @@ const ICON_MAP: Record<string, React.FC<LucideProps>> = {
   HeartPulse,
   GraduationCap,
   Sparkles,
+  Tag,
   MoreHorizontal,
   Briefcase,
   Laptop,

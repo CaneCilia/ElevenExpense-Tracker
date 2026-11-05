@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import {
-  Sparkles,
+  Target,
   Calendar,
   PiggyBank,
   CheckCircle2,
@@ -70,7 +70,7 @@ export const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
               {isPurchased ? (
                 <CheckCircle2 size={20} color={theme.colors.income} />
               ) : (
-                <Sparkles
+                <Target
                   size={20}
                   color={progress.isFullyFunded ? theme.colors.primary : '#F59E0B'}
                 />

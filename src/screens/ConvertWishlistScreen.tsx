@@ -23,7 +23,7 @@ import {
   CheckCircle2,
   Building2,
   CreditCard,
-  Sparkles,
+  Target,
   Tag,
 } from 'lucide-react-native';
 
@@ -167,7 +167,7 @@ export const ConvertWishlistScreen: React.FC = () => {
         <Card variant="elevated" style={styles.overviewCard}>
           <View style={styles.overviewHeader}>
             <View style={styles.iconCircle}>
-              <Sparkles size={20} color={theme.colors.primary} />
+              <Target size={20} color={theme.colors.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="body" weight="bold">

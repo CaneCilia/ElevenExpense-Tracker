@@ -33,7 +33,6 @@ import {
   Repeat,
   Globe,
   Store,
-  Sparkles,
   Hash,
 } from 'lucide-react-native';
 import { CurrencySelectorModal } from '@/components/currency';

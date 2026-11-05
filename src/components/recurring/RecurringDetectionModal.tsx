@@ -4,7 +4,7 @@ import { Card, Text, Spacer } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { DetectedRecurringPattern, SupportedCurrency } from '@/types';
 import { formatRegionalCurrency } from '@/utils';
-import { Sparkles, Check, X, Repeat, ArrowRight } from 'lucide-react-native';
+import { Check, X, Repeat, ArrowRight, CalendarCheck } from 'lucide-react-native';
 
 interface Props {
   visible: boolean;
@@ -32,15 +32,15 @@ export const RecurringDetectionModal: React.FC<Props> = ({
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.titleGroup}>
-              <View style={[styles.iconBadge, { backgroundColor: isDark ? '#2D1F3D' : '#F3E8FF' }]}>
-                <Sparkles size={20} color={isDark ? '#C084FC' : '#9333EA'} />
+              <View style={[styles.iconBadge, { backgroundColor: isDark ? '#1E293B' : '#EEF2FF' }]}>
+                <CalendarCheck size={20} color={theme.colors.primary} />
               </View>
               <View>
                 <Text variant="h3" weight="700">
-                  Detected Recurring Expenses
+                  Recognized Subscriptions & Bills
                 </Text>
                 <Text variant="caption" color="muted">
-                  Found {patterns.length} periodic pattern{patterns.length > 1 ? 's' : ''} in your transaction history
+                  Identified {patterns.length} recurring charges from your ledger records
                 </Text>
               </View>
             </View>
@@ -56,7 +56,7 @@ export const RecurringDetectionModal: React.FC<Props> = ({
               <Repeat size={32} color={theme.colors.textMuted} />
               <Spacer y="sm" />
               <Text variant="bodyMedium" color="muted" align="center">
-                No recurring patterns detected. Regular payments like Netflix or Spotify will appear here automatically.
+                No recurring bills recognized yet. Repeated transactions (such as utilities, memberships, or streaming services) will appear here for review.
               </Text>
             </View>
           ) : (
@@ -72,7 +72,7 @@ export const RecurringDetectionModal: React.FC<Props> = ({
                         {item.merchant}
                       </Text>
                       <Text variant="caption" color="muted">
-                        Repeated {item.occurrences} times • {item.frequency.toUpperCase()} (~{item.confidence}% match)
+                        Recorded {item.occurrences} times • {item.frequency.toUpperCase()} schedule
                       </Text>
                     </View>
 
@@ -100,7 +100,7 @@ export const RecurringDetectionModal: React.FC<Props> = ({
                       <Check size={14} color="#FFFFFF" />
                       <Spacer x="xs" />
                       <Text variant="captionMedium" weight="600" style={{ color: '#FFFFFF' }}>
-                        Track as Recurring
+                        Track Bill
                       </Text>
                     </TouchableOpacity>
                   </View>
