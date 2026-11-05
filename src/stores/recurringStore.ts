@@ -134,7 +134,9 @@ export const useRecurringStore = create<RecurringState>((set, get) => ({
     }
 
     // 1. Create real transaction in transactions table
+    const txId = `tx_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     const transaction = await transactionRepository.create({
+      id: txId,
       type: 'expense',
       amountMinor,
       currencyCode: item.currencyCode,

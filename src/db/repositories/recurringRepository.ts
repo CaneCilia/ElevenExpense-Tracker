@@ -1,4 +1,3 @@
-import * as Crypto from 'expo-crypto';
 import { getDatabase } from '../connection';
 import {
   RecurringExpense,
@@ -9,6 +8,10 @@ import {
   RecurrenceFrequency,
   IntervalUnit,
 } from '@/types';
+
+function generateId(prefix: string = 'rec'): string {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+}
 
 export const recurringRepository = {
   /**
@@ -104,7 +107,7 @@ export const recurringRepository = {
    */
   async create(input: CreateRecurringInput): Promise<RecurringExpense> {
     const db = await getDatabase();
-    const id = Crypto.randomUUID();
+    const id = generateId('rec');
     const now = new Date().toISOString();
     const nextDueDate = input.nextDueDate || input.startDate;
 
@@ -266,7 +269,7 @@ export const recurringRepository = {
     }
   ): Promise<RecurringLog> {
     const db = await getDatabase();
-    const logId = Crypto.randomUUID();
+    const logId = generateId('reclog');
     const now = new Date().toISOString();
 
     await db.withTransactionAsync(async () => {
