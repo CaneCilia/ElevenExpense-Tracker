@@ -225,7 +225,7 @@ export const HomeScreen: React.FC = () => {
 
           <TouchableOpacity
             style={[styles.actionBtn, { backgroundColor: isDark ? '#1E293B' : '#EEF2FF' }]}
-            onPress={() => (navigation as any).navigate('PlannerTab')}
+            onPress={() => navigation.navigate('MainTabs', { screen: 'Planner' })}
             activeOpacity={0.8}
           >
             <ShoppingBag size={22} color={theme.colors.primary} />
@@ -288,7 +288,7 @@ export const HomeScreen: React.FC = () => {
             Recent Transactions
           </Text>
           <TouchableOpacity
-            onPress={() => (navigation as any).navigate('LedgerTab')}
+            onPress={() => navigation.navigate('MainTabs', { screen: 'Ledger' })}
             style={styles.seeAllBtn}
           >
             <Text variant="captionMedium" color="brand" weight="600">
