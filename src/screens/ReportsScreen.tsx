@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { Screen, Text, Card, Spacer, Divider, Badge } from '@/components/ui';
+import { Screen, Text, Card, Spacer, Divider } from '@/components/ui';
 import { CategoryIcon } from '@/components/common';
 import { useTheme } from '@/theme';
 import { useTransactionStore, useCategoryStore, useSettingsStore } from '@/stores';
 import { DailyExpenseGraph } from '@/components/reports';
 import {
   formatCurrency,
+  formatRegionalCurrency,
   getPeriodBounds,
   calculateCategoryBreakdown,
   calculateSavingsRate,
@@ -15,14 +16,11 @@ import {
 } from '@/utils';
 import {
   PieChart as PieIcon,
-  TrendingUp,
-  TrendingDown,
   Percent,
-  Calendar,
 } from 'lucide-react-native';
 
 export const ReportsScreen: React.FC = () => {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const { transactions, summary, fetchTransactions } = useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
   const { preferences, loadSettings } = useSettingsStore();
@@ -57,10 +55,6 @@ export const ReportsScreen: React.FC = () => {
     );
   }, [transactions, bounds, period]);
 
-  const totalReportAmountMinor = useMemo(() => {
-    return reportType === 'expense' ? summary.totalExpenseMinor : summary.totalIncomeMinor;
-  }, [reportType, summary]);
-
   const savingsRate = useMemo(() => {
     return calculateSavingsRate(summary.totalIncomeMinor, summary.totalExpenseMinor);
   }, [summary]);
@@ -80,42 +74,49 @@ export const ReportsScreen: React.FC = () => {
 
         <Spacer y="sm" />
 
-        {/* Period Filter Badges */}
+        {/* Period Selector Tabs */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.periodRow}
         >
-          <Badge
-            label="This Month"
-            variant="neutral"
-            selected={period === 'this_month'}
-            onPress={() => setPeriod('this_month')}
-          />
-          <Badge
-            label="Last Month"
-            variant="neutral"
-            selected={period === 'last_month'}
-            onPress={() => setPeriod('last_month')}
-          />
-          <Badge
-            label="This Year"
-            variant="neutral"
-            selected={period === 'this_year'}
-            onPress={() => setPeriod('this_year')}
-          />
-          <Badge
-            label="All Time"
-            variant="neutral"
-            selected={period === 'all'}
-            onPress={() => setPeriod('all')}
-          />
+          {(
+            [
+              { id: 'this_month', label: 'This Month' },
+              { id: 'last_month', label: 'Last Month' },
+              { id: 'this_year', label: 'This Year' },
+              { id: 'all', label: 'All Time' },
+            ] as const
+          ).map((p) => {
+            const isSelected = period === p.id;
+            return (
+              <TouchableOpacity
+                key={p.id}
+                onPress={() => setPeriod(p.id)}
+                style={[
+                  styles.periodTab,
+                  isSelected
+                    ? { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }
+                    : { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
+                ]}
+                activeOpacity={0.7}
+              >
+                <Text
+                  variant="captionMedium"
+                  weight={isSelected ? '600' : '400'}
+                  color={isSelected ? 'inverse' : 'secondary'}
+                >
+                  {p.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
 
         <Spacer y="md" />
 
         {/* Cash Flow & Savings Summary Card */}
-        <Card variant="elevated" padding="lg">
+        <Card variant="flat" padding="lg" style={styles.summaryCard}>
           <View style={styles.cardHeaderRow}>
             <View>
               <Text variant="captionMedium" color="muted">
@@ -126,7 +127,7 @@ export const ReportsScreen: React.FC = () => {
               </Text>
             </View>
             <View style={[styles.savingsIconCircle, { backgroundColor: theme.colors.incomeSubtle }]}>
-              <Percent size={24} color={theme.colors.income} />
+              <Percent size={22} color={theme.colors.income} />
             </View>
           </View>
 
@@ -136,7 +137,7 @@ export const ReportsScreen: React.FC = () => {
 
           {/* Income vs Expense Comparison Bar */}
           <Text variant="captionMedium" color="muted">
-            INCOME VS EXPENSE CASH FLOW
+            CASH FLOW COMPARISON
           </Text>
           <Spacer y="xs" />
 
@@ -168,7 +169,7 @@ export const ReportsScreen: React.FC = () => {
           ) : (
             <View style={[styles.barEmpty, { backgroundColor: theme.colors.surfaceSubtle }]}>
               <Text variant="caption" color="muted">
-                No activity recorded in this period
+                No transactions recorded in this period
               </Text>
             </View>
           )}
@@ -179,13 +180,13 @@ export const ReportsScreen: React.FC = () => {
             <View style={styles.flowItem}>
               <View style={[styles.dot, { backgroundColor: theme.colors.income }]} />
               <Text variant="caption" color="secondary">
-                Income: {formatCurrency(summary.totalIncomeMinor)}
+                Income: {formatRegionalCurrency(summary.totalIncomeMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
               </Text>
             </View>
             <View style={styles.flowItem}>
               <View style={[styles.dot, { backgroundColor: theme.colors.expense }]} />
               <Text variant="caption" color="secondary">
-                Expense: {formatCurrency(summary.totalExpenseMinor)}
+                Expenses: {formatRegionalCurrency(summary.totalExpenseMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
               </Text>
             </View>
           </View>
@@ -204,18 +205,19 @@ export const ReportsScreen: React.FC = () => {
 
         {/* Category Breakdown Section */}
         <View style={styles.sectionHeader}>
-          <Text variant="h3" weight="600">
+          <Text variant="h3" weight="700">
             Category Breakdown
           </Text>
 
           {/* Type Switcher */}
-          <View style={[styles.typeToggle, { backgroundColor: theme.colors.surfaceSubtle }]}>
+          <View style={[styles.typeToggle, { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border }]}>
             <TouchableOpacity
               style={[
                 styles.typeToggleBtn,
                 reportType === 'expense' && { backgroundColor: theme.colors.expense },
               ]}
               onPress={() => setReportType('expense')}
+              activeOpacity={0.8}
             >
               <Text
                 variant="captionMedium"
@@ -231,6 +233,7 @@ export const ReportsScreen: React.FC = () => {
                 reportType === 'income' && { backgroundColor: theme.colors.income },
               ]}
               onPress={() => setReportType('income')}
+              activeOpacity={0.8}
             >
               <Text
                 variant="captionMedium"
@@ -247,7 +250,7 @@ export const ReportsScreen: React.FC = () => {
 
         {categoryBreakdown.length === 0 ? (
           <Card variant="flat" padding="lg" style={styles.emptyCard}>
-            <PieIcon size={40} color={theme.colors.textMuted} />
+            <PieIcon size={36} color={theme.colors.textMuted} />
             <Spacer y="sm" />
             <Text variant="body" color="secondary" align="center">
               No {reportType} transactions for {bounds.label}.
@@ -268,7 +271,7 @@ export const ReportsScreen: React.FC = () => {
                       <Text variant="captionMedium" color="muted" style={styles.rankText}>
                         #{idx + 1}
                       </Text>
-                      <View style={[styles.catIconWrap, { backgroundColor: catColor + '25' }]}>
+                      <View style={[styles.catIconWrap, { backgroundColor: catColor + '18' }]}>
                         <CategoryIcon
                           iconKey={category?.iconKey || 'MoreHorizontal'}
                           size={18}
@@ -287,8 +290,8 @@ export const ReportsScreen: React.FC = () => {
 
                     {/* Amount & Percentage */}
                     <View style={styles.catRight}>
-                      <Text variant="bodyMedium" weight="600">
-                        {formatCurrency(item.totalMinor)}
+                      <Text variant="bodyMedium" weight="700">
+                        {formatRegionalCurrency(item.totalMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
                       </Text>
                       <Text variant="caption" color="secondary">
                         {item.percentage}%
@@ -326,13 +329,23 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 16,
+    paddingBottom: 24,
   },
   header: {
-    paddingVertical: 4,
+    paddingVertical: 2,
   },
   periodRow: {
     gap: 8,
     paddingVertical: 4,
+  },
+  periodTab: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  summaryCard: {
+    borderRadius: 16,
   },
   cardHeaderRow: {
     flexDirection: 'row',
@@ -340,16 +353,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   savingsIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
   },
   barContainer: {
     flexDirection: 'row',
-    height: 12,
-    borderRadius: 6,
+    height: 10,
+    borderRadius: 5,
     overflow: 'hidden',
     marginTop: 6,
   },
@@ -382,22 +395,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: 2,
   },
   typeToggle: {
     flexDirection: 'row',
-    borderRadius: 8,
+    borderRadius: 10,
+    borderWidth: 1,
     padding: 2,
   },
   typeToggleBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 8,
   },
   emptyCard: {
+    borderRadius: 16,
     alignItems: 'center',
-    paddingVertical: 32,
+    paddingVertical: 36,
   },
   breakdownCard: {
+    borderRadius: 16,
     overflow: 'hidden',
   },
   categoryItem: {
@@ -414,7 +431,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   rankText: {
-    width: 20,
+    width: 22,
   },
   catIconWrap: {
     width: 36,
