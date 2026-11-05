@@ -14,19 +14,16 @@ import { RootStackParamList } from '@/navigation/types';
 import { Screen, Text, Button, Input, Card, Spacer } from '@/components/ui';
 import { PurchaseListCard } from '@/components/purchase';
 import { useTheme } from '@/theme';
-import { usePurchaseStore, useCategoryStore } from '@/stores';
-import { PurchaseListStatus } from '@/types';
+import { usePurchaseStore, useCategoryStore, useSettingsStore } from '@/stores';
+import { PurchaseListStatus, CURRENCIES } from '@/types';
 import { formatCurrency, toMinorUnits } from '@/utils';
 import { WishlistScreen } from './WishlistScreen';
 import {
   Plus,
   ShoppingBag,
-  CheckCircle,
-  Archive,
-  Layers,
-  X,
   TrendingUp,
   Bookmark,
+  X,
 } from 'lucide-react-native';
 
 type FilterType = 'all' | 'active' | 'completed' | 'archived';
@@ -39,6 +36,9 @@ export const PurchaseListsScreen: React.FC = () => {
   const { lists, isLoading, fetchLists, createList, duplicateList, deleteList } =
     usePurchaseStore();
   const { categories, fetchCategories } = useCategoryStore();
+  const { preferences } = useSettingsStore();
+
+  const currencySymbol = CURRENCIES[preferences.baseCurrency]?.symbol || '₹';
 
   const [plannerSection, setPlannerSection] = useState<PlannerSection>('lists');
   const [activeFilter, setActiveFilter] = useState<FilterType>('active');
@@ -139,15 +139,24 @@ export const PurchaseListsScreen: React.FC = () => {
   };
 
   return (
-    <Screen style={styles.screenContainer}>
+    <Screen padding="none" style={styles.screenContainer}>
       {/* Top Planner Section Toggle */}
-      <View style={[styles.topSegmentContainer, { backgroundColor: theme.colors.surfaceSubtle }]}>
+      <View
+        style={[
+          styles.topSegmentContainer,
+          {
+            backgroundColor: theme.colors.surfaceSubtle,
+            borderColor: theme.colors.border,
+          },
+        ]}
+      >
         <TouchableOpacity
           style={[
             styles.topSegmentTab,
             plannerSection === 'lists' && {
               backgroundColor: theme.colors.surface,
-              ...theme.shadows.sm,
+              borderColor: theme.colors.border,
+              borderWidth: 1,
             },
           ]}
           onPress={() => setPlannerSection('lists')}
@@ -155,16 +164,14 @@ export const PurchaseListsScreen: React.FC = () => {
         >
           <ShoppingBag
             size={16}
-            color={plannerSection === 'lists' ? theme.colors.primary : theme.colors.textMuted}
+            color={plannerSection === 'lists' ? theme.colors.textPrimary : theme.colors.textMuted}
           />
           <Text
-            style={[
-              styles.topSegmentText,
-              {
-                color: plannerSection === 'lists' ? theme.colors.primary : theme.colors.textMuted,
-                fontWeight: plannerSection === 'lists' ? '700' : '500',
-              },
-            ]}
+            variant="captionMedium"
+            weight={plannerSection === 'lists' ? '600' : '500'}
+            style={{
+              color: plannerSection === 'lists' ? theme.colors.textPrimary : theme.colors.textMuted,
+            }}
           >
             Shopping Lists
           </Text>
@@ -175,7 +182,8 @@ export const PurchaseListsScreen: React.FC = () => {
             styles.topSegmentTab,
             plannerSection === 'wishlist' && {
               backgroundColor: theme.colors.surface,
-              ...theme.shadows.sm,
+              borderColor: theme.colors.border,
+              borderWidth: 1,
             },
           ]}
           onPress={() => setPlannerSection('wishlist')}
@@ -183,16 +191,14 @@ export const PurchaseListsScreen: React.FC = () => {
         >
           <Bookmark
             size={16}
-            color={plannerSection === 'wishlist' ? theme.colors.primary : theme.colors.textMuted}
+            color={plannerSection === 'wishlist' ? theme.colors.textPrimary : theme.colors.textMuted}
           />
           <Text
-            style={[
-              styles.topSegmentText,
-              {
-                color: plannerSection === 'wishlist' ? theme.colors.primary : theme.colors.textMuted,
-                fontWeight: plannerSection === 'wishlist' ? '700' : '500',
-              },
-            ]}
+            variant="captionMedium"
+            weight={plannerSection === 'wishlist' ? '600' : '500'}
+            style={{
+              color: plannerSection === 'wishlist' ? theme.colors.textPrimary : theme.colors.textMuted,
+            }}
           >
             Wishlist & Goals
           </Text>
@@ -200,10 +206,11 @@ export const PurchaseListsScreen: React.FC = () => {
       </View>
 
       {plannerSection === 'wishlist' ? (
-        <WishlistScreen />
+        <WishlistScreen embedded />
       ) : (
         <ScrollView
           contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
               refreshing={isLoading}
@@ -214,12 +221,12 @@ export const PurchaseListsScreen: React.FC = () => {
         >
           {/* Header */}
           <View style={styles.header}>
-            <View>
-              <Text variant="h2" weight="bold">
-                Purchase Planner
+            <View style={styles.headerTextCol}>
+              <Text variant="captionMedium" color="muted">
+                PURCHASE HUB
               </Text>
-              <Text variant="caption" color="textMuted">
-                Plan purchases, checklist items, & auto-record expenses
+              <Text variant="h2" weight="700">
+                Shopping Lists
               </Text>
             </View>
 
@@ -233,67 +240,71 @@ export const PurchaseListsScreen: React.FC = () => {
 
           {/* Quick Stat Tiles */}
           <View style={styles.statRow}>
-            <Card variant="flat" style={styles.statCard}>
-              <View style={styles.statIconBadge}>
-                <ShoppingBag size={18} color={theme.colors.primary} />
+            <Card variant="flat" padding="md" style={styles.statCard}>
+              <View style={[styles.statIconBadge, { backgroundColor: theme.colors.primarySubtle }]}>
+                <ShoppingBag size={16} color={theme.colors.primary} />
               </View>
-              <Text variant="caption" color="textMuted" style={styles.statLabel}>
+              <Text variant="caption" color="muted" style={styles.statLabel}>
                 Active Lists
               </Text>
-              <Text variant="h3" weight="bold">
+              <Text variant="h3" weight="700" tabular>
                 {activeLists.length}
               </Text>
             </Card>
 
-            <Card variant="flat" style={styles.statCard}>
-              <View style={[styles.statIconBadge, { backgroundColor: 'rgba(16, 185, 129, 0.12)' }]}>
-                <TrendingUp size={18} color={theme.colors.income} />
+            <Card variant="flat" padding="md" style={styles.statCard}>
+              <View style={[styles.statIconBadge, { backgroundColor: theme.colors.incomeSubtle }]}>
+                <TrendingUp size={16} color={theme.colors.income} />
               </View>
-              <Text variant="caption" color="textMuted" style={styles.statLabel}>
+              <Text variant="caption" color="muted" style={styles.statLabel}>
                 Planned Total
               </Text>
-              <Text variant="h3" weight="bold">
+              <Text variant="h3" weight="700" tabular>
                 {formatCurrency(totalPlannedEstimatedSpendMinor)}
               </Text>
             </Card>
           </View>
 
           {/* Filter Segmented Chips */}
-          <View style={styles.filterRow}>
-            {(['active', 'all', 'completed', 'archived'] as FilterType[]).map((filter) => {
-              const isSelected = activeFilter === filter;
-              return (
-                <TouchableOpacity
-                  key={filter}
-                  style={[
-                    styles.filterChip,
-                    {
-                      backgroundColor: isSelected
-                        ? theme.colors.primary
-                        : theme.colors.surfaceSubtle,
-                      borderColor: isSelected ? theme.colors.primary : theme.colors.border,
-                    },
-                  ]}
-                  onPress={() => setActiveFilter(filter)}
-                  activeOpacity={0.7}
-                >
-                  <Text
+          <View style={styles.filterScroll}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterRow}
+            >
+              {(['active', 'all', 'completed', 'archived'] as FilterType[]).map((filter) => {
+                const isSelected = activeFilter === filter;
+                return (
+                  <TouchableOpacity
+                    key={filter}
                     style={[
-                      styles.filterChipText,
+                      styles.filterChip,
                       {
-                        color: isSelected ? '#FFFFFF' : theme.colors.textSecondary,
-                        fontWeight: isSelected ? '700' : '500',
+                        backgroundColor: isSelected
+                          ? theme.colors.primary
+                          : theme.colors.surfaceSubtle,
+                        borderColor: isSelected ? theme.colors.primary : theme.colors.border,
                       },
                     ]}
+                    onPress={() => setActiveFilter(filter)}
+                    activeOpacity={0.7}
                   >
-                    {filter.charAt(0).toUpperCase() + filter.slice(1)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+                    <Text
+                      variant="captionMedium"
+                      weight={isSelected ? '600' : '500'}
+                      style={{
+                        color: isSelected ? '#FFFFFF' : theme.colors.textSecondary,
+                      }}
+                    >
+                      {filter.charAt(0).toUpperCase() + filter.slice(1)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
           </View>
 
-          <Spacer y="md" />
+          <Spacer y="xs" />
 
           {/* Purchase Lists Items */}
           {filteredLists.length === 0 ? (
@@ -304,12 +315,12 @@ export const PurchaseListsScreen: React.FC = () => {
                   { backgroundColor: theme.colors.surfaceSubtle },
                 ]}
               >
-                <ShoppingBag size={40} color={theme.colors.textMuted} />
+                <ShoppingBag size={36} color={theme.colors.textMuted} />
               </View>
-              <Text variant="subtitle" weight="semibold" style={styles.emptyTitle}>
+              <Text variant="subtitle" weight="600" style={styles.emptyTitle}>
                 No {activeFilter !== 'all' ? activeFilter : ''} purchase lists found
               </Text>
-              <Text variant="body" color="textMuted" align="center" style={styles.emptySubtitle}>
+              <Text variant="body" color="muted" align="center" style={styles.emptySubtitle}>
                 Organize your groceries, shopping items, and planned purchases in advance.
               </Text>
               <Spacer y="md" />
@@ -329,7 +340,6 @@ export const PurchaseListsScreen: React.FC = () => {
         </ScrollView>
       )}
 
-
       {/* Create List Modal */}
       <Modal
         visible={isCreateModalOpen}
@@ -345,14 +355,14 @@ export const PurchaseListsScreen: React.FC = () => {
             ]}
           >
             <View style={styles.modalHeader}>
-              <Text variant="h3" weight="bold">
+              <Text variant="h3" weight="700">
                 Create Purchase List
               </Text>
               <TouchableOpacity
                 onPress={() => setIsCreateModalOpen(false)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <X size={22} color={theme.colors.textMuted} />
+                <X size={20} color={theme.colors.textMuted} />
               </TouchableOpacity>
             </View>
 
@@ -374,13 +384,13 @@ export const PurchaseListsScreen: React.FC = () => {
               keyboardType="numeric"
               value={newListBudget}
               onChangeText={setNewListBudget}
-              leadingIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
+              leadingIcon={<Text variant="captionMedium" weight="600" color="muted">{currencySymbol}</Text>}
             />
 
             <Spacer y="sm" />
 
             {/* Category selection */}
-            <Text variant="caption" weight="medium" color="secondary" style={{ marginBottom: 6 }}>
+            <Text variant="caption" weight="500" color="secondary" style={{ marginBottom: 6 }}>
               Default Category (Optional)
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoryScroll}>
@@ -389,15 +399,15 @@ export const PurchaseListsScreen: React.FC = () => {
                   styles.categoryPill,
                   {
                     borderColor: selectedCategoryId === undefined ? theme.colors.primary : theme.colors.border,
-                    backgroundColor: selectedCategoryId === undefined ? 'rgba(99, 102, 241, 0.12)' : 'transparent',
+                    backgroundColor: selectedCategoryId === undefined ? theme.colors.primarySubtle : 'transparent',
                   },
                 ]}
                 onPress={() => setSelectedCategoryId(undefined)}
               >
                 <Text
+                  variant="caption"
+                  weight="600"
                   style={{
-                    fontSize: 12,
-                    fontWeight: '600',
                     color: selectedCategoryId === undefined ? theme.colors.primary : theme.colors.textSecondary,
                   }}
                 >
@@ -416,15 +426,15 @@ export const PurchaseListsScreen: React.FC = () => {
                         styles.categoryPill,
                         {
                           borderColor: isCatSelected ? theme.colors.primary : theme.colors.border,
-                          backgroundColor: isCatSelected ? 'rgba(99, 102, 241, 0.12)' : 'transparent',
+                          backgroundColor: isCatSelected ? theme.colors.primarySubtle : 'transparent',
                         },
                       ]}
                       onPress={() => setSelectedCategoryId(cat.id)}
                     >
                       <Text
+                        variant="caption"
+                        weight="600"
                         style={{
-                          fontSize: 12,
-                          fontWeight: '600',
                           color: isCatSelected ? theme.colors.primary : theme.colors.textSecondary,
                         }}
                       >
@@ -465,32 +475,34 @@ const styles = StyleSheet.create({
   topSegmentContainer: {
     flexDirection: 'row',
     marginHorizontal: 16,
-    marginTop: 10,
-    marginBottom: 4,
-    borderRadius: 14,
-    padding: 4,
+    marginTop: 8,
+    marginBottom: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 3,
   },
   topSegmentTab: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 9,
-    borderRadius: 10,
+    paddingVertical: 8,
+    borderRadius: 9,
     gap: 6,
   },
-  topSegmentText: {
-    fontSize: 13,
-  },
   scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 48,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 16,
+  },
+  headerTextCol: {
+    flex: 1,
   },
   statRow: {
     flexDirection: 'row',
@@ -499,33 +511,32 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    padding: 14,
     borderRadius: 14,
   },
   statIconBadge: {
-    width: 34,
-    height: 34,
+    width: 32,
+    height: 32,
     borderRadius: 8,
-    backgroundColor: 'rgba(99, 102, 241, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
   },
   statLabel: {
-    marginBottom: 4,
+    marginBottom: 2,
+  },
+  filterScroll: {
+    marginBottom: 16,
   },
   filterRow: {
     flexDirection: 'row',
     gap: 8,
+    paddingRight: 16,
   },
   filterChip: {
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
     borderWidth: 1,
-  },
-  filterChipText: {
-    fontSize: 13,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -534,15 +545,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   emptyIconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
   },
   emptyTitle: {
-    marginBottom: 8,
+    marginBottom: 6,
     textAlign: 'center',
   },
   emptySubtitle: {

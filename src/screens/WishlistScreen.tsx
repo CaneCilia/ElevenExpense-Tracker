@@ -28,7 +28,11 @@ import {
   Layers,
 } from 'lucide-react-native';
 
-export const WishlistScreen: React.FC = () => {
+interface WishlistScreenProps {
+  embedded?: boolean;
+}
+
+export const WishlistScreen: React.FC<WishlistScreenProps> = ({ embedded = false }) => {
   const { theme, isDark } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
@@ -179,8 +183,8 @@ export const WishlistScreen: React.FC = () => {
     (navigation as any).navigate('WishlistDetail', { itemId: id });
   };
 
-  return (
-    <Screen style={styles.screenContainer}>
+  const content = (
+    <>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
@@ -292,7 +296,7 @@ export const WishlistScreen: React.FC = () => {
                     styles.priorityChip,
                     {
                       backgroundColor: isSelected
-                        ? 'rgba(99, 102, 241, 0.15)'
+                        ? theme.colors.primarySubtle
                         : 'transparent',
                       borderColor: isSelected ? theme.colors.primary : theme.colors.borderSubtle,
                     },
@@ -467,7 +471,7 @@ export const WishlistScreen: React.FC = () => {
                     styles.categoryPill,
                     {
                       borderColor: categoryId === undefined ? theme.colors.primary : theme.colors.border,
-                      backgroundColor: categoryId === undefined ? 'rgba(99, 102, 241, 0.12)' : 'transparent',
+                      backgroundColor: categoryId === undefined ? theme.colors.primarySubtle : 'transparent',
                     },
                   ]}
                   onPress={() => setCategoryId(undefined)}
@@ -488,7 +492,7 @@ export const WishlistScreen: React.FC = () => {
                           styles.categoryPill,
                           {
                             borderColor: isCatSelected ? theme.colors.primary : theme.colors.border,
-                            backgroundColor: isCatSelected ? 'rgba(99, 102, 241, 0.12)' : 'transparent',
+                            backgroundColor: isCatSelected ? theme.colors.primarySubtle : 'transparent',
                           },
                         ]}
                         onPress={() => setCategoryId(cat.id)}
@@ -606,6 +610,16 @@ export const WishlistScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+    </>
+  );
+
+  if (embedded) {
+    return <View style={styles.screenContainer}>{content}</View>;
+  }
+
+  return (
+    <Screen padding="none" style={styles.screenContainer}>
+      {content}
     </Screen>
   );
 };
@@ -615,8 +629,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 48,
   },
   header: {
     flexDirection: 'row',

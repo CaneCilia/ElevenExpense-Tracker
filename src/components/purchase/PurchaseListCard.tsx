@@ -27,7 +27,7 @@ export const PurchaseListCard: React.FC<PurchaseListCardProps> = ({
 
   return (
     <Card
-      variant="elevated"
+      variant="flat"
       padding="none"
       style={styles.card}
       onPress={() => onPress(list.id)}
@@ -36,15 +36,15 @@ export const PurchaseListCard: React.FC<PurchaseListCardProps> = ({
         {/* Header row */}
         <View style={styles.headerRow}>
           <View style={styles.titleInfo}>
-            <View style={styles.iconContainer}>
-              <ShoppingBag size={20} color={isCompleted ? theme.colors.income : theme.colors.primary} />
+            <View style={[styles.iconContainer, { backgroundColor: theme.colors.surfaceSubtle }]}>
+              <ShoppingBag size={18} color={isCompleted ? theme.colors.income : theme.colors.primary} />
             </View>
             <View style={styles.titleTextWrapper}>
               <Text style={[styles.title, { color: theme.colors.textPrimary }]} numberOfLines={1}>
                 {list.name}
               </Text>
               {Boolean(list.categoryName) && (
-                <Text style={[styles.categorySubtitle, { color: theme.colors.textMuted }]}>
+                <Text style={[styles.categorySubtitle, { color: theme.colors.textSecondary }]}>
                   {list.categoryName}
                 </Text>
               )}
@@ -118,9 +118,9 @@ export const PurchaseListCard: React.FC<PurchaseListCardProps> = ({
           )}
 
           {isOverBudget && (
-            <View style={styles.warningContainer}>
-              <AlertTriangle size={14} color="#EF4444" />
-              <Text style={styles.warningText}>Over Budget</Text>
+            <View style={[styles.warningContainer, { backgroundColor: theme.colors.expenseSubtle }]}>
+              <AlertTriangle size={13} color={theme.colors.expense} />
+              <Text style={[styles.warningText, { color: theme.colors.expense }]}>Over Budget</Text>
             </View>
           )}
         </View>
@@ -186,10 +186,9 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   iconContainer: {
-    width: 38,
-    height: 38,
+    width: 36,
+    height: 36,
     borderRadius: 10,
-    backgroundColor: 'rgba(99, 102, 241, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
@@ -257,16 +256,14 @@ const styles = StyleSheet.create({
   warningContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEE2E2',
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderRadius: 6,
     gap: 4,
   },
   warningText: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#EF4444',
+    fontWeight: '600',
   },
   footerRow: {
     flexDirection: 'row',
