@@ -22,10 +22,23 @@ import {
   parseCurrencyInput,
   formatRegionalCurrency,
   formatConversionTrail,
+  classifyMerchant,
 } from '@/utils';
-import { ArrowLeft, Tag, CreditCard, Check, ChevronDown, Repeat } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  Tag,
+  CreditCard,
+  Check,
+  ChevronDown,
+  Repeat,
+  Globe,
+  Store,
+  Sparkles,
+  Hash,
+} from 'lucide-react-native';
 import { CurrencySelectorModal } from '@/components/currency';
-import { SupportedCurrency, CURRENCIES } from '@/types';
+import { PaymentMethodSelector, DuplicateReviewModal } from '@/components/payment';
+import { SupportedCurrency, CURRENCIES, DuplicateCandidate } from '@/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddTransaction'>;
 
@@ -33,7 +46,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
   const { theme, isDark } = useTheme();
   const { transactionId, defaultType } = route.params || {};
 
-  const { addTransaction, updateTransaction, transactions } = useTransactionStore();
+  const { addTransaction, updateTransaction, transactions, checkDuplicates } = useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
   const { accounts, paymentMethods, fetchAccountsAndMethods } = useAccountStore();
   const { preferences, getRate, loadSettings } = useSettingsStore();
@@ -47,13 +60,20 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
   const [selectedAccountId, setSelectedAccountId] = useState<string>('');
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState<string>('');
+  const [merchant, setMerchant] = useState<string>('');
+  const [isOnline, setIsOnline] = useState<boolean>(false);
+  const [referenceNumber, setReferenceNumber] = useState<string>('');
   const [note, setNote] = useState<string>('');
   const [occurredAt, setOccurredAt] = useState<string>(new Date().toISOString());
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Duplicate review modal state
+  const [duplicateModalVisible, setDuplicateModalVisible] = useState(false);
+  const [detectedDuplicates, setDetectedDuplicates] = useState<DuplicateCandidate[]>([]);
+
   useEffect(() => {
     fetchCategories();
-    fetchAccountsAndMethods();
+    fetchAccountsAndMethods(preferences.country);
     loadSettings();
   }, []);
 
@@ -95,6 +115,9 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
         setSelectedCategoryId(existing.categoryId);
         setSelectedAccountId(existing.accountId);
         setSelectedPaymentMethodId(existing.paymentMethodId);
+        setMerchant(existing.merchant || '');
+        setIsOnline(Boolean(existing.isOnline));
+        setReferenceNumber(existing.referenceNumber || '');
         setNote(existing.note || '');
         setOccurredAt(existing.occurredAt);
       }
@@ -111,6 +134,23 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
     }
   };
 
+  const handleMerchantChange = (text: string) => {
+    setMerchant(text);
+    if (!text.trim()) return;
+
+    // Auto-classification
+    const suggestion = classifyMerchant(text);
+    if (suggestion.categoryId) {
+      const matched = categories.find((c) => c.id === suggestion.categoryId);
+      if (matched) {
+        setSelectedCategoryId(matched.id);
+      }
+    }
+    if (suggestion.isOnline !== undefined) {
+      setIsOnline(suggestion.isOnline);
+    }
+  };
+
   const filteredCategories = categories.filter(
     (c) => c.transactionType === type || c.transactionType === 'both'
   );
@@ -119,6 +159,39 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
   const isForeign = selectedCurrency !== preferences.baseCurrency;
   const currentRate = customRate !== undefined ? customRate : getRate(selectedCurrency, preferences.baseCurrency);
   const convertedBaseMinor = isForeign ? Math.round(inputMinor * currentRate) : inputMinor;
+
+  const executeSave = async () => {
+    try {
+      setIsSubmitting(true);
+      const txPayload = {
+        type,
+        amountMinor: convertedBaseMinor,
+        currencyCode: preferences.baseCurrency,
+        originalAmountMinor: isForeign ? inputMinor : undefined,
+        originalCurrency: isForeign ? selectedCurrency : undefined,
+        exchangeRate: isForeign ? currentRate : undefined,
+        categoryId: selectedCategoryId,
+        accountId: selectedAccountId,
+        paymentMethodId: selectedPaymentMethodId,
+        occurredAt,
+        merchant: merchant.trim() || undefined,
+        isOnline,
+        referenceNumber: referenceNumber.trim() || undefined,
+        note: note.trim() || undefined,
+      };
+
+      if (transactionId) {
+        await updateTransaction(transactionId, txPayload);
+      } else {
+        await addTransaction(txPayload);
+      }
+      navigation.goBack();
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Could not save transaction.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSave = async () => {
     if (inputMinor <= 0) {
@@ -134,33 +207,23 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
       return;
     }
 
-    try {
-      setIsSubmitting(true);
-      const txPayload = {
-        type,
-        amountMinor: convertedBaseMinor,
-        currencyCode: preferences.baseCurrency,
-        originalAmountMinor: isForeign ? inputMinor : undefined,
-        originalCurrency: isForeign ? selectedCurrency : undefined,
-        exchangeRate: isForeign ? currentRate : undefined,
-        categoryId: selectedCategoryId,
-        accountId: selectedAccountId,
-        paymentMethodId: selectedPaymentMethodId,
-        occurredAt,
-        note: note.trim() || undefined,
-      };
+    // Duplicate transaction check
+    const duplicates = checkDuplicates({
+      id: transactionId,
+      amountMinor: convertedBaseMinor,
+      occurredAt,
+      merchant: merchant.trim() || undefined,
+      referenceNumber: referenceNumber.trim() || undefined,
+      categoryId: selectedCategoryId,
+    });
 
-      if (transactionId) {
-        await updateTransaction(transactionId, txPayload);
-      } else {
-        await addTransaction(txPayload);
-      }
-      navigation.goBack();
-    } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Could not save transaction.');
-    } finally {
-      setIsSubmitting(false);
+    if (duplicates.length > 0 && duplicates[0].confidenceScore >= 70) {
+      setDetectedDuplicates(duplicates);
+      setDuplicateModalVisible(true);
+      return;
     }
+
+    await executeSave();
   };
 
   const currencyMeta = CURRENCIES[selectedCurrency] || CURRENCIES.INR;
@@ -218,81 +281,79 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
             </Text>
           </TouchableOpacity>
         </View>
-      </View>
 
-      {/* Amount Hero Section with Currency Selector */}
-      <View style={[styles.amountContainer, { backgroundColor: theme.colors.surface }]}>
-        <View style={styles.amountLabelRow}>
-          <Text variant="captionMedium" color="muted">
-            AMOUNT
-          </Text>
-          {/* Currency Switcher Pill */}
-          <TouchableOpacity
-            style={[
-              styles.currencySelectorPill,
-              {
-                backgroundColor: isForeign
-                  ? isDark
-                    ? '#1E3A8A'
-                    : '#EFF6FF'
-                  : isDark
-                  ? '#334155'
-                  : '#F1F5F9',
-                borderColor: isForeign ? theme.colors.primary : theme.colors.border,
-              },
-            ]}
-            onPress={() => setCurrencyModalVisible(true)}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.pillFlag}>{currencyMeta.flag}</Text>
-            <Text
-              variant="captionMedium"
-              weight="700"
-              color={isForeign ? 'brand' : 'primary'}
+        {/* Primary Amount Display with Currency Badge */}
+        <View style={styles.amountContainer}>
+          <View style={styles.amountLabelRow}>
+            <Text variant="captionMedium" color="muted">
+              AMOUNT
+            </Text>
+            {/* Currency Pill Switcher */}
+            <TouchableOpacity
+              onPress={() => setCurrencyModalVisible(true)}
+              style={[
+                styles.currencySelectorPill,
+                {
+                  backgroundColor: theme.colors.surfaceSubtle,
+                  borderColor: theme.colors.border,
+                },
+              ]}
             >
-              {selectedCurrency}
+              <Text style={styles.pillFlag}>{currencyMeta.flag}</Text>
+              <Text variant="captionMedium" weight="600">
+                {selectedCurrency}
+              </Text>
+              <ChevronDown size={14} color={theme.colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.amountDisplay}>
+            <Text
+              variant="display"
+              weight="700"
+              color={type === 'expense' ? 'expense' : 'income'}
+            >
+              {currencyMeta.symbol}
             </Text>
-            <ChevronDown size={14} color={isForeign ? theme.colors.primary : theme.colors.textSecondary} />
-          </TouchableOpacity>
-        </View>
-
-        <Spacer y="xs" />
-
-        <View style={styles.amountDisplay}>
-          <Text
-            variant="display"
-            weight="700"
-            color={type === 'expense' ? 'expense' : 'income'}
-          >
-            {formatRegionalCurrency(inputMinor, selectedCurrency, {
-              numberFormat: preferences.numberFormat,
-            })}
-          </Text>
-        </View>
-
-        {/* Foreign Currency Conversion Trail Badge */}
-        {isForeign && (
-          <View
-            style={[
-              styles.conversionBadge,
-              { backgroundColor: isDark ? '#1E293B' : '#F0FDF4', borderColor: isDark ? '#334155' : '#BBF7D0' },
-            ]}
-          >
-            <Repeat size={14} color="#16A34A" />
-            <Text variant="caption" weight="600" style={{ color: '#16A34A', marginLeft: 6 }}>
-              ≈ {formatRegionalCurrency(convertedBaseMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
-            </Text>
-            <Text variant="caption" color="muted" style={{ marginLeft: 6 }}>
-              (@ {currentRate.toFixed(2)})
+            <Text
+              variant="display"
+              weight="700"
+              color={type === 'expense' ? 'expense' : 'income'}
+              style={{ marginLeft: 6 }}
+            >
+              {amountStr}
             </Text>
           </View>
-        )}
+
+          {/* Foreign Currency Conversion Preview */}
+          {isForeign && (
+            <View
+              style={[
+                styles.conversionBadge,
+                {
+                  backgroundColor: theme.colors.surfaceSubtle,
+                  borderColor: theme.colors.border,
+                },
+              ]}
+            >
+              <Repeat size={14} color={theme.colors.textSecondary} style={{ marginRight: 6 }} />
+              <Text variant="captionMedium" color="secondary">
+                {formatConversionTrail(
+                  convertedBaseMinor,
+                  preferences.baseCurrency,
+                  inputMinor,
+                  selectedCurrency,
+                  currentRate,
+                  preferences.numberFormat
+                ).fullTrail}
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
 
-      <Divider subtle />
-
       <View style={styles.formContent}>
-        {/* Category Selection */}
+        {/* Category Selector Chips */}
         <View style={styles.sectionHeader}>
           <Tag size={16} color={theme.colors.textSecondary} />
           <Text variant="subtitle" weight="600">
@@ -312,11 +373,10 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
               <TouchableOpacity
                 key={cat.id}
                 onPress={() => setSelectedCategoryId(cat.id)}
-                activeOpacity={0.7}
                 style={[
                   styles.categoryPill,
                   {
-                    backgroundColor: isSelected ? cat.colorKey : theme.colors.surface,
+                    backgroundColor: isSelected ? cat.colorKey + '20' : theme.colors.surfaceSubtle,
                     borderColor: isSelected ? cat.colorKey : theme.colors.border,
                   },
                 ]}
@@ -324,19 +384,19 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
                 <View
                   style={[
                     styles.catIconWrap,
-                    { backgroundColor: isSelected ? 'rgba(255,255,255,0.25)' : cat.colorKey + '20' },
+                    { backgroundColor: isSelected ? cat.colorKey : theme.colors.surface },
                   ]}
                 >
                   <CategoryIcon
                     iconKey={cat.iconKey}
-                    size={16}
-                    color={isSelected ? '#FFFFFF' : cat.colorKey}
+                    size={14}
+                    color={isSelected ? '#ffffff' : cat.colorKey}
                   />
                 </View>
                 <Text
                   variant="captionMedium"
                   weight={isSelected ? '600' : '400'}
-                  color={isSelected ? 'inverse' : 'primary'}
+                  color={isSelected ? 'primary' : 'secondary'}
                 >
                   {cat.name}
                 </Text>
@@ -347,30 +407,83 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
 
         <Spacer y="md" />
 
-        {/* Account & Payment Method Row */}
+        {/* Merchant Name Input with Auto-Classification */}
+        <Input
+          label="Merchant Name (e.g. Amazon, Tesco, Swiggy)"
+          placeholder="Enter merchant or store name"
+          value={merchant}
+          onChangeText={handleMerchantChange}
+          clearable
+        />
+
+        <Spacer y="sm" />
+
+        {/* Channel Indicator: Online vs In-Store Toggle */}
+        <View style={styles.channelRow}>
+          <TouchableOpacity
+            style={[
+              styles.channelPill,
+              !isOnline && { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
+              isOnline && { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
+            ]}
+            onPress={() => setIsOnline(false)}
+          >
+            <Store size={15} color={!isOnline ? '#ffffff' : theme.colors.textSecondary} />
+            <Text
+              variant="captionMedium"
+              weight="600"
+              color={!isOnline ? 'inverse' : 'secondary'}
+            >
+              In-Store / Offline
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.channelPill,
+              isOnline && { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
+              !isOnline && { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
+            ]}
+            onPress={() => setIsOnline(true)}
+          >
+            <Globe size={15} color={isOnline ? '#ffffff' : theme.colors.textSecondary} />
+            <Text
+              variant="captionMedium"
+              weight="600"
+              color={isOnline ? 'inverse' : 'secondary'}
+            >
+              Online Purchase
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <Spacer y="md" />
+
+        {/* Account Selector */}
         <View style={styles.sectionHeader}>
           <CreditCard size={16} color={theme.colors.textSecondary} />
           <Text variant="subtitle" weight="600">
-            Payment Details
+            Account & Payment Method
           </Text>
         </View>
         <Spacer y="xs" />
 
+        {/* Account Chips */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chipsScroll}
         >
-          {paymentMethods.map((pm) => {
-            const isSelected = pm.id === selectedPaymentMethodId;
+          {accounts.map((acc) => {
+            const isSelected = acc.id === selectedAccountId;
             return (
               <TouchableOpacity
-                key={pm.id}
-                onPress={() => setSelectedPaymentMethodId(pm.id)}
+                key={acc.id}
+                onPress={() => setSelectedAccountId(acc.id)}
                 style={[
                   styles.methodChip,
                   {
-                    backgroundColor: isSelected ? theme.colors.primarySubtle : theme.colors.surface,
+                    backgroundColor: isSelected ? theme.colors.primary + '18' : theme.colors.surfaceSubtle,
                     borderColor: isSelected ? theme.colors.primary : theme.colors.border,
                   },
                 ]}
@@ -378,22 +491,42 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
                 {isSelected && <Check size={14} color={theme.colors.primary} style={{ marginRight: 4 }} />}
                 <Text
                   variant="captionMedium"
-                  color={isSelected ? 'brand' : 'secondary'}
+                  color={isSelected ? 'primary' : 'secondary'}
                   weight={isSelected ? '600' : '400'}
                 >
-                  {pm.name}
+                  {acc.name}
                 </Text>
               </TouchableOpacity>
             );
           })}
         </ScrollView>
 
+        <Spacer y="xs" />
+
+        {/* Regional Payment Methods */}
+        <PaymentMethodSelector
+          methods={paymentMethods}
+          selectedMethodId={selectedPaymentMethodId}
+          onSelectMethod={(id) => setSelectedPaymentMethodId(id)}
+          isOnlineTransaction={isOnline}
+        />
+
         <Spacer y="md" />
 
-        {/* Note / Merchant Input */}
+        {/* Reference Number & Note */}
         <Input
-          label="Note / Merchant"
-          placeholder="e.g. Dinner with friends, Starbucks"
+          label="Payment Reference / UTR (Optional)"
+          placeholder="e.g. UPI Ref, Card Auth Code"
+          value={referenceNumber}
+          onChangeText={setReferenceNumber}
+          clearable
+        />
+
+        <Spacer y="sm" />
+
+        <Input
+          label="Transaction Note (Optional)"
+          placeholder="e.g. Weekly family groceries, office lunch"
           value={note}
           onChangeText={setNote}
           clearable
@@ -426,6 +559,18 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
         onSelect={(newCurr) => setSelectedCurrency(newCurr)}
         onClose={() => setCurrencyModalVisible(false)}
         title="Transaction Currency"
+      />
+
+      {/* Duplicate Review Modal */}
+      <DuplicateReviewModal
+        visible={duplicateModalVisible}
+        duplicates={detectedDuplicates}
+        currencyCode={preferences.baseCurrency}
+        onConfirmProceed={async () => {
+          setDuplicateModalVisible(false);
+          await executeSave();
+        }}
+        onCancel={() => setDuplicateModalVisible(false)}
       />
     </Screen>
   );
@@ -519,6 +664,20 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  channelRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  channelPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 9,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 8,
   },
   chipsScroll: {
     gap: 8,
