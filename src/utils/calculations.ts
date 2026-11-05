@@ -189,3 +189,132 @@ export function calculateCategoryBreakdown(
   // Sort descending by total amount
   return breakdown.sort((a, b) => b.totalMinor - a.totalMinor);
 }
+
+export interface DailyExpenseItem {
+  dateKey: string;
+  label: string;
+  shortDay: string;
+  totalMinor: number;
+  count: number;
+  isToday: boolean;
+  percentageOfMax: number;
+}
+
+export interface DailyExpenseReport {
+  days: DailyExpenseItem[];
+  totalExpenseMinor: number;
+  maxDailyExpenseMinor: number;
+  averageDailyExpenseMinor: number;
+  peakDate: string | null;
+  activeDaysCount: number;
+}
+
+/**
+ * Aggregates daily expense totals for trend charts and reports.
+ */
+export function calculateDailyExpenseBreakdown(
+  transactions: Transaction[],
+  startDate?: string,
+  endDate?: string
+): DailyExpenseReport {
+  const expenseTxs = transactions.filter((tx) => tx.type === 'expense');
+
+  // Map expenses by YYYY-MM-DD
+  const dailyMap = new Map<string, { totalMinor: number; count: number }>();
+  for (const tx of expenseTxs) {
+    const d = new Date(tx.occurredAt);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+      d.getDate()
+    ).padStart(2, '0')}`;
+    const curr = dailyMap.get(key) || { totalMinor: 0, count: 0 };
+    curr.totalMinor += tx.amountMinor;
+    curr.count += 1;
+    dailyMap.set(key, curr);
+  }
+
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
+    today.getDate()
+  ).padStart(2, '0')}`;
+
+  let dateKeys: string[] = [];
+
+  if (startDate && endDate) {
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const diffTime = Math.abs(end.getTime() - start.getTime());
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    if (diffDays <= 45) {
+      // Generate continuous daily calendar slots
+      const curr = new Date(start);
+      while (curr <= end) {
+        const key = `${curr.getFullYear()}-${String(curr.getMonth() + 1).padStart(2, '0')}-${String(
+          curr.getDate()
+        ).padStart(2, '0')}`;
+        dateKeys.push(key);
+        curr.setDate(curr.getDate() + 1);
+      }
+    } else {
+      // Long period (e.g. year/all): sort existing transaction days
+      dateKeys = Array.from(dailyMap.keys()).sort();
+    }
+  } else {
+    // No explicit bounds: sort existing transaction days
+    dateKeys = Array.from(dailyMap.keys()).sort();
+  }
+
+  // Calculate totals
+  let totalExpenseMinor = 0;
+  let maxDailyExpenseMinor = 0;
+  let peakDate: string | null = null;
+  let activeDaysCount = 0;
+
+  for (const key of dateKeys) {
+    const data = dailyMap.get(key) || { totalMinor: 0, count: 0 };
+    totalExpenseMinor += data.totalMinor;
+    if (data.totalMinor > 0) {
+      activeDaysCount++;
+    }
+    if (data.totalMinor > maxDailyExpenseMinor) {
+      maxDailyExpenseMinor = data.totalMinor;
+      peakDate = key;
+    }
+  }
+
+  const days: DailyExpenseItem[] = dateKeys.map((key) => {
+    const [y, m, d] = key.split('-').map(Number);
+    const dateObj = new Date(y, m - 1, d);
+    const data = dailyMap.get(key) || { totalMinor: 0, count: 0 };
+    const percentageOfMax =
+      maxDailyExpenseMinor > 0 ? Math.round((data.totalMinor / maxDailyExpenseMinor) * 100) : 0;
+
+    const shortDay = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+    const label = `${String(d).padStart(2, '0')} ${dateObj.toLocaleDateString('en-US', {
+      month: 'short',
+    })}`;
+
+    return {
+      dateKey: key,
+      label,
+      shortDay,
+      totalMinor: data.totalMinor,
+      count: data.count,
+      isToday: key === todayKey,
+      percentageOfMax,
+    };
+  });
+
+  const divisor = days.length > 0 ? days.length : 1;
+  const averageDailyExpenseMinor = Math.round(totalExpenseMinor / divisor);
+
+  return {
+    days,
+    totalExpenseMinor,
+    maxDailyExpenseMinor,
+    averageDailyExpenseMinor,
+    peakDate,
+    activeDaysCount,
+  };
+}
+

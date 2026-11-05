@@ -12,6 +12,7 @@ import {
   calculateSavingsRate,
   calculateBudgetStatus,
   calculateCategoryBreakdown,
+  calculateDailyExpenseBreakdown,
 } from '../src/utils/calculations.ts';
 import type { Transaction } from '../src/types';
 
@@ -121,5 +122,59 @@ describe('Financial Calculation Rules & Minor Units', () => {
     // 'groceries' is 30%
     assert.strictEqual(breakdown[1].categoryId, 'groceries');
     assert.strictEqual(breakdown[1].percentage, 30);
+  });
+
+  test('aggregates daily expense breakdown and calculates peak & daily average', () => {
+    const mockTransactions: Transaction[] = [
+      {
+        id: 'tx_1',
+        type: 'expense',
+        amountMinor: 50000, // ₹500
+        categoryId: 'food',
+        occurredAt: '2026-11-01T10:00:00Z',
+        createdAt: '2026-11-01T10:00:00Z',
+        updatedAt: '2026-11-01T10:00:00Z',
+      },
+      {
+        id: 'tx_2',
+        type: 'expense',
+        amountMinor: 150000, // ₹1500 (Peak)
+        categoryId: 'shopping',
+        occurredAt: '2026-11-02T14:00:00Z',
+        createdAt: '2026-11-02T14:00:00Z',
+        updatedAt: '2026-11-02T14:00:00Z',
+      },
+      {
+        id: 'tx_3',
+        type: 'income',
+        amountMinor: 300000, // ₹3000 (Ignored in expense breakdown)
+        categoryId: 'salary',
+        occurredAt: '2026-11-02T09:00:00Z',
+        createdAt: '2026-11-02T09:00:00Z',
+        updatedAt: '2026-11-02T09:00:00Z',
+      },
+    ];
+
+    const report = calculateDailyExpenseBreakdown(
+      mockTransactions,
+      '2026-11-01T00:00:00.000Z',
+      '2026-11-03T23:59:59.999Z'
+    );
+
+    assert.strictEqual(report.totalExpenseMinor, 200000); // ₹2000
+    assert.strictEqual(report.maxDailyExpenseMinor, 150000); // ₹1500
+    assert.strictEqual(report.peakDate, '2026-11-02');
+    assert.strictEqual(report.activeDaysCount, 2);
+    assert.ok(report.days.length >= 3);
+
+    const day2 = report.days.find((d) => d.dateKey === '2026-11-02');
+    assert.ok(day2);
+    assert.strictEqual(day2?.totalMinor, 150000);
+    assert.strictEqual(day2?.percentageOfMax, 100);
+
+    const day1 = report.days.find((d) => d.dateKey === '2026-11-01');
+    assert.ok(day1);
+    assert.strictEqual(day1?.totalMinor, 50000);
+    assert.strictEqual(day1?.percentageOfMax, 33);
   });
 });

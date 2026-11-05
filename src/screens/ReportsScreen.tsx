@@ -3,12 +3,14 @@ import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Screen, Text, Card, Spacer, Divider, Badge } from '@/components/ui';
 import { CategoryIcon } from '@/components/common';
 import { useTheme } from '@/theme';
-import { useTransactionStore, useCategoryStore } from '@/stores';
+import { useTransactionStore, useCategoryStore, useSettingsStore } from '@/stores';
+import { DailyExpenseGraph } from '@/components/reports';
 import {
   formatCurrency,
   getPeriodBounds,
   calculateCategoryBreakdown,
   calculateSavingsRate,
+  calculateDailyExpenseBreakdown,
   PeriodType,
 } from '@/utils';
 import {
@@ -23,12 +25,14 @@ export const ReportsScreen: React.FC = () => {
   const { theme } = useTheme();
   const { transactions, summary, fetchTransactions } = useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
+  const { preferences, loadSettings } = useSettingsStore();
 
   const [period, setPeriod] = useState<PeriodType>('this_month');
   const [reportType, setReportType] = useState<'expense' | 'income'>('expense');
 
   useEffect(() => {
     fetchCategories();
+    loadSettings();
   }, []);
 
   useEffect(() => {
@@ -39,9 +43,19 @@ export const ReportsScreen: React.FC = () => {
     });
   }, [period]);
 
+  const bounds = useMemo(() => getPeriodBounds(period), [period]);
+
   const categoryBreakdown = useMemo(() => {
     return calculateCategoryBreakdown(transactions, reportType);
   }, [transactions, reportType]);
+
+  const dailyExpenseReport = useMemo(() => {
+    return calculateDailyExpenseBreakdown(
+      transactions,
+      period === 'all' ? undefined : bounds.start,
+      period === 'all' ? undefined : bounds.end
+    );
+  }, [transactions, bounds, period]);
 
   const totalReportAmountMinor = useMemo(() => {
     return reportType === 'expense' ? summary.totalExpenseMinor : summary.totalIncomeMinor;
@@ -50,8 +64,6 @@ export const ReportsScreen: React.FC = () => {
   const savingsRate = useMemo(() => {
     return calculateSavingsRate(summary.totalIncomeMinor, summary.totalExpenseMinor);
   }, [summary]);
-
-  const bounds = useMemo(() => getPeriodBounds(period), [period]);
 
   return (
     <Screen padding="none" scrollable>
@@ -178,6 +190,15 @@ export const ReportsScreen: React.FC = () => {
             </View>
           </View>
         </Card>
+
+        <Spacer y="lg" />
+
+        {/* Daily Expense Activity Graph */}
+        <DailyExpenseGraph
+          report={dailyExpenseReport}
+          currencyCode={preferences.baseCurrency}
+          numberFormat={preferences.numberFormat}
+        />
 
         <Spacer y="xl" />
 
