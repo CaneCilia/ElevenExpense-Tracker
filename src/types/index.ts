@@ -13,6 +13,10 @@ export interface Transaction {
   paymentMethodId: string;
   occurredAt: string; // ISO 8601 string
   note?: string;
+  merchant?: string; // Merchant name e.g. Amazon, Tesco, Swiggy
+  isOnline?: boolean; // Online vs Offline transaction flag
+  referenceNumber?: string; // Reference/UTR/Card Auth code
+  receiptUri?: string; // Attached receipt image/document URI
   createdAt: string;
   updatedAt: string;
 }
@@ -57,13 +61,7 @@ export interface Transfer {
   note?: string;
 }
 
-export interface PaymentMethod {
-  id: string;
-  name: string;
-  type: 'cash' | 'upi' | 'card' | 'bank_transfer' | 'other';
-  isDefault: boolean;
-}
-
 export * from './purchase';
 export * from './wishlist';
 export * from './currency';
+export * from './payment';
