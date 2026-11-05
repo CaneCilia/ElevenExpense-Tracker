@@ -7,16 +7,23 @@ import {
   Modal,
   TextInput,
   Alert,
+  RefreshControl,
 } from 'react-native';
 import { Screen, Text, Card, Button, Spacer, Divider, Badge } from '@/components/ui';
 import { CategoryIcon } from '@/components/common';
+import { BudgetProgressBar, BudgetAlertBanner } from '@/components/budget';
 import { useTheme } from '@/theme';
-import { useBudgetStore, useTransactionStore, useCategoryStore } from '@/stores';
 import {
-  formatCurrency,
+  useBudgetStore,
+  useTransactionStore,
+  useCategoryStore,
+  useSettingsStore,
+} from '@/stores';
+import {
+  formatRegionalCurrency,
   parseCurrencyInput,
-  calculateBudgetStatus,
-  getPeriodBounds,
+  getBudgetPeriodBounds,
+  evaluateBudget,
 } from '@/utils';
 import {
   Target,
@@ -27,62 +34,131 @@ import {
   Edit2,
   Trash2,
   X,
+  Calendar,
+  Layers,
+  TrendingDown,
+  Bell,
 } from 'lucide-react-native';
+import { BudgetPeriod, Budget, BudgetEvaluation } from '@/types';
 
 export const BudgetsScreen: React.FC = () => {
-  const { theme } = useTheme();
-  const { budgets, fetchBudgets, setOverallMonthlyBudget, setCategoryBudget, deleteBudget } =
-    useBudgetStore();
-  const { transactions, fetchTransactions } = useTransactionStore();
-  const { categories, fetchCategories } = useCategoryStore();
+  const { theme, isDark } = useTheme();
 
+  const {
+    budgets,
+    fetchBudgets,
+    setBudgetForPeriod,
+    deleteBudget,
+    isLoading: isBudgetLoading,
+  } = useBudgetStore();
+  const { transactions, fetchTransactions, isLoading: isTxLoading } = useTransactionStore();
+  const { categories, fetchCategories } = useCategoryStore();
+  const { preferences, loadSettings } = useSettingsStore();
+
+  const [activePeriod, setActivePeriod] = useState<BudgetPeriod>('monthly');
   const [modalVisible, setModalVisible] = useState(false);
   const [modalTarget, setModalTarget] = useState<'overall' | 'category'>('overall');
   const [selectedCatId, setSelectedCatId] = useState<string>('');
   const [limitInput, setLimitInput] = useState<string>('');
+  const [modalPeriod, setModalPeriod] = useState<BudgetPeriod>('monthly');
+  const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
 
-  const bounds = useMemo(() => getPeriodBounds('this_month'), []);
+  // Configurable alert threshold states (50, 75, 90, 100)
+  const [selectedThresholds, setSelectedThresholds] = useState<number[]>([50, 75, 90, 100]);
+
+  // Current bounds for active period
+  const bounds = useMemo(() => getBudgetPeriodBounds(activePeriod), [activePeriod]);
 
   useEffect(() => {
-    fetchBudgets();
-    fetchCategories();
-    fetchTransactions({ startDate: bounds.start, endDate: bounds.end });
-  }, []);
+    loadAll();
+  }, [activePeriod]);
 
-  // Overall monthly budget
+  const loadAll = async () => {
+    await Promise.all([
+      fetchBudgets(),
+      fetchCategories(),
+      fetchTransactions({ startDate: bounds.start, endDate: bounds.end }),
+      loadSettings(),
+    ]);
+  };
+
+  // Filter budgets for active period
+  const periodBudgets = useMemo(() => {
+    return budgets.filter((b) => b.period === activePeriod);
+  }, [budgets, activePeriod]);
+
+  // Overall budget for active period
   const overallBudget = useMemo(() => {
-    return budgets.find((b) => !b.categoryId || b.id === 'budget_monthly_overall');
-  }, [budgets]);
+    return periodBudgets.find((b) => !b.categoryId);
+  }, [periodBudgets]);
 
-  // Total expense spent this month
-  const totalExpenseSpentMinor = useMemo(() => {
-    return transactions
-      .filter((t) => t.type === 'expense')
-      .reduce((sum, t) => sum + t.amountMinor, 0);
-  }, [transactions]);
-
-  // Overall budget status
-  const overallStatus = useMemo(() => {
-    const limit = overallBudget?.limitMinor || 0;
-    return calculateBudgetStatus(totalExpenseSpentMinor, limit);
-  }, [overallBudget, totalExpenseSpentMinor]);
-
-  // Category-specific budgets
+  // Category budgets for active period
   const categoryBudgets = useMemo(() => {
-    return budgets.filter((b) => b.categoryId && b.id !== 'budget_monthly_overall');
-  }, [budgets]);
+    return periodBudgets.filter((b) => Boolean(b.categoryId));
+  }, [periodBudgets]);
 
-  const handleOpenSetOverall = () => {
-    setModalTarget('overall');
-    setLimitInput(overallBudget ? (overallBudget.limitMinor / 100).toString() : '20000');
+  // Evaluated overall budget
+  const overallEvaluation: BudgetEvaluation | null = useMemo(() => {
+    if (!overallBudget) return null;
+    return evaluateBudget(overallBudget, transactions);
+  }, [overallBudget, transactions]);
+
+  // Evaluated category budgets
+  const evaluatedCategoryBudgets: BudgetEvaluation[] = useMemo(() => {
+    return categoryBudgets.map((b) => evaluateBudget(b, transactions));
+  }, [categoryBudgets, transactions]);
+
+  // Planned vs Actual Variance summary
+  const plannedVsActual = useMemo(() => {
+    const totalPlannedMinor = periodBudgets.reduce((sum, b) => sum + b.limitMinor, 0);
+    const totalSpentMinor = evaluatedCategoryBudgets.reduce((sum, e) => sum + e.spentMinor, 0) ||
+      (overallEvaluation ? overallEvaluation.spentMinor : 0);
+    const varianceMinor = totalPlannedMinor - totalSpentMinor;
+    return {
+      totalPlannedMinor,
+      totalSpentMinor,
+      varianceMinor,
+      isUnderBudget: varianceMinor >= 0,
+    };
+  }, [periodBudgets, evaluatedCategoryBudgets, overallEvaluation]);
+
+  // Active alerts across period budgets
+  const activeAlerts = useMemo(() => {
+    const alerts: BudgetEvaluation[] = [];
+    if (overallEvaluation && overallEvaluation.tier !== 'safe') {
+      alerts.push(overallEvaluation);
+    }
+    for (const ev of evaluatedCategoryBudgets) {
+      if (ev.tier !== 'safe') {
+        alerts.push(ev);
+      }
+    }
+    return alerts;
+  }, [overallEvaluation, evaluatedCategoryBudgets]);
+
+  const handleOpenCreate = (target: 'overall' | 'category', catId?: string) => {
+    setEditingBudgetId(null);
+    setModalTarget(target);
+    setModalPeriod(activePeriod);
+    setSelectedThresholds([50, 75, 90, 100]);
+
+    if (target === 'category') {
+      const defaultCat = catId || (categories.find((c) => c.transactionType === 'expense')?.id ?? categories[0]?.id ?? '');
+      setSelectedCatId(defaultCat);
+      setLimitInput('5000');
+    } else {
+      setLimitInput(overallBudget ? (overallBudget.limitMinor / 100).toString() : '20000');
+    }
     setModalVisible(true);
   };
 
-  const handleOpenSetCategory = (catId?: string) => {
-    setModalTarget('category');
-    const existing = budgets.find((b) => b.categoryId === catId);
-    setSelectedCatId(catId || (categories[0]?.id ?? ''));
-    setLimitInput(existing ? (existing.limitMinor / 100).toString() : '5000');
+  const handleOpenEdit = (budget: Budget) => {
+    setEditingBudgetId(budget.id);
+    setModalTarget(budget.categoryId ? 'category' : 'overall');
+    setModalPeriod(budget.period);
+    setSelectedCatId(budget.categoryId || '');
+    setLimitInput((budget.limitMinor / 100).toString());
+    setSelectedThresholds(budget.alertThresholds || [50, 75, 90, 100]);
     setModalVisible(true);
   };
 
@@ -94,16 +170,24 @@ export const BudgetsScreen: React.FC = () => {
     }
 
     try {
-      if (modalTarget === 'overall') {
-        await setOverallMonthlyBudget(limitMinor, bounds.start, bounds.end);
-      } else {
-        if (!selectedCatId) {
-          Alert.alert('Select Category', 'Please select a category for this budget.');
-          return;
-        }
-        await setCategoryBudget(selectedCatId, limitMinor, bounds.start, bounds.end);
-      }
+      const targetCatId = modalTarget === 'category' ? selectedCatId : undefined;
+      const cat = categories.find((c) => c.id === targetCatId);
+      const name = modalTarget === 'category'
+        ? `${cat?.name || 'Category'} Budget`
+        : `Overall ${modalPeriod.charAt(0).toUpperCase() + modalPeriod.slice(1)} Budget`;
+
+      await setBudgetForPeriod(
+        modalPeriod,
+        limitMinor,
+        targetCatId,
+        name,
+        undefined,
+        undefined,
+        selectedThresholds
+      );
+
       setModalVisible(false);
+      await loadAll();
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Could not save budget.');
     }
@@ -117,317 +201,513 @@ export const BudgetsScreen: React.FC = () => {
         style: 'destructive',
         onPress: async () => {
           await deleteBudget(id);
+          await loadAll();
         },
       },
     ]);
   };
 
+  const toggleThreshold = (thresh: number) => {
+    if (selectedThresholds.includes(thresh)) {
+      if (selectedThresholds.length === 1) return; // Keep at least one
+      setSelectedThresholds(selectedThresholds.filter((t) => t !== thresh));
+    } else {
+      setSelectedThresholds([...selectedThresholds, thresh].sort((a, b) => a - b));
+    }
+  };
+
+  const baseCurrency = preferences.baseCurrency;
+
   return (
     <Screen padding="none" scrollable>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text variant="captionMedium" color="muted">
-            SPENDING CONTROL
-          </Text>
-          <Text variant="h2" weight="700">
-            Monthly Budgets
-          </Text>
+      {/* Top Header & Period Switcher */}
+      <View style={[styles.header, { backgroundColor: theme.colors.surface }]}>
+        <View style={styles.headerTop}>
+          <View>
+            <Text variant="captionMedium" color="muted">
+              SMART PERSONAL FINANCE
+            </Text>
+            <Text variant="h2" weight="700">
+              Budget Planner
+            </Text>
+          </View>
+          <Button
+            title="Set Budget"
+            size="sm"
+            variant="primary"
+            leadingIcon={<Plus size={16} color="#FFFFFF" />}
+            onPress={() => handleOpenCreate('overall')}
+          />
         </View>
 
-        <Spacer y="md" />
+        <Spacer y="sm" />
 
-        {/* Overall Monthly Budget Card */}
-        <Card variant="elevated" padding="lg">
+        {/* Period Segment Tabs */}
+        <View style={[styles.periodSwitch, { backgroundColor: theme.colors.surfaceSubtle }]}>
+          {(['monthly', 'weekly', 'daily', 'custom'] as BudgetPeriod[]).map((p) => {
+            const isSelected = activePeriod === p;
+            return (
+              <TouchableOpacity
+                key={p}
+                onPress={() => setActivePeriod(p)}
+                style={[
+                  styles.periodTab,
+                  isSelected && { backgroundColor: theme.colors.primary },
+                ]}
+              >
+                <Text
+                  variant="captionMedium"
+                  weight={isSelected ? '700' : '500'}
+                  color={isSelected ? 'inverse' : 'secondary'}
+                >
+                  {p.charAt(0).toUpperCase() + p.slice(1)}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={isBudgetLoading || isTxLoading} onRefresh={loadAll} />
+        }
+      >
+        {/* Active Alert Banners (50%, 75%, 90%, Exceeded) */}
+        {activeAlerts.map((ev) => (
+          <BudgetAlertBanner key={ev.budget.id} evaluation={ev} />
+        ))}
+
+        {activeAlerts.length > 0 && <Spacer y="sm" />}
+
+        {/* Overall Budget Card */}
+        <Card variant="elevated" padding="lg" style={styles.overallCard}>
           <View style={styles.cardTopRow}>
             <View>
               <Text variant="captionMedium" color="muted">
-                OVERALL MONTHLY BUDGET
+                OVERALL {activePeriod.toUpperCase()} BUDGET
               </Text>
               <Text variant="display" weight="700">
-                {overallBudget ? formatCurrency(overallBudget.limitMinor) : 'Not Set'}
+                {overallBudget
+                  ? formatRegionalCurrency(overallBudget.limitMinor, baseCurrency, {
+                      numberFormat: preferences.numberFormat,
+                    })
+                  : 'Not Set'}
               </Text>
             </View>
-            <TouchableOpacity onPress={handleOpenSetOverall} style={styles.editBtn}>
-              <Edit2 size={18} color={theme.colors.primary} />
+
+            <TouchableOpacity
+              onPress={() =>
+                overallBudget ? handleOpenEdit(overallBudget) : handleOpenCreate('overall')
+              }
+              style={[styles.editCircleBtn, { backgroundColor: theme.colors.surfaceSubtle }]}
+            >
+              <Edit2 size={16} color={theme.colors.primary} />
             </TouchableOpacity>
           </View>
 
-          <Spacer y="md" />
+          <Spacer y="sm" />
 
-          {overallBudget ? (
-            <>
-              {/* Progress Bar */}
-              <View style={[styles.progressTrack, { backgroundColor: theme.colors.surfaceSubtle }]}>
-                <View
-                  style={[
-                    styles.progressBar,
-                    {
-                      width: `${Math.min(overallStatus.percentageUsed, 100)}%`,
-                      backgroundColor:
-                        overallStatus.status === 'exceeded'
-                          ? theme.colors.expense
-                          : overallStatus.status === 'warning'
-                          ? theme.colors.warning
-                          : theme.colors.income,
-                    },
-                  ]}
+          {overallEvaluation ? (
+            <BudgetProgressBar
+              spentMinor={overallEvaluation.spentMinor}
+              limitMinor={overallEvaluation.budget.limitMinor}
+              percentageUsed={overallEvaluation.percentageUsed}
+              tier={overallEvaluation.tier}
+              currencyCode={baseCurrency}
+            />
+          ) : (
+            <Text variant="callout" color="muted">
+              Tap the edit button above to set an overall {activePeriod} spending limit.
+            </Text>
+          )}
+        </Card>
+
+        <Spacer y="lg" />
+
+        {/* Planned vs Actual Variance Analytics Card */}
+        {periodBudgets.length > 0 && (
+          <>
+            <Card variant="outlined" padding="md" style={styles.varianceCard}>
+              <View style={styles.varianceHeader}>
+                <View style={styles.titleWithIcon}>
+                  <TrendingDown size={18} color={theme.colors.primary} />
+                  <Text variant="subtitle" weight="700">
+                    Planned vs Actual Spending
+                  </Text>
+                </View>
+                <Badge
+                  label={plannedVsActual.isUnderBudget ? 'Under Budget' : 'Over Budget'}
+                  variant={plannedVsActual.isUnderBudget ? 'income' : 'expense'}
+                  size="sm"
                 />
               </View>
 
               <Spacer y="sm" />
 
-              {/* Status and Numbers */}
-              <View style={styles.metricsRow}>
-                <View>
-                  <Text variant="caption" color="muted">
-                    Spent so far
+              <View style={styles.varianceRow}>
+                <View style={styles.varianceItem}>
+                  <Text variant="captionSmall" color="muted">
+                    Total Planned
                   </Text>
-                  <Text variant="bodyMedium" weight="600" color="expense">
-                    {formatCurrency(totalExpenseSpentMinor)}
+                  <Spacer y="xs" />
+                  <Text variant="bodyMedium" weight="700">
+                    {formatRegionalCurrency(plannedVsActual.totalPlannedMinor, baseCurrency, {
+                      numberFormat: preferences.numberFormat,
+                    })}
                   </Text>
                 </View>
 
-                <View style={styles.statusBadgeWrap}>
-                  {overallStatus.status === 'safe' && (
-                    <Badge label="Healthy" variant="income" />
-                  )}
-                  {overallStatus.status === 'warning' && (
-                    <Badge label="Near Limit" variant="warning" />
-                  )}
-                  {overallStatus.status === 'exceeded' && (
-                    <Badge label="Exceeded!" variant="expense" />
-                  )}
+                <View style={styles.varianceItem}>
+                  <Text variant="captionSmall" color="muted">
+                    Total Actual
+                  </Text>
+                  <Spacer y="xs" />
+                  <Text variant="bodyMedium" weight="700" color="expense">
+                    {formatRegionalCurrency(plannedVsActual.totalSpentMinor, baseCurrency, {
+                      numberFormat: preferences.numberFormat,
+                    })}
+                  </Text>
                 </View>
 
-                <View style={styles.alignRight}>
-                  <Text variant="caption" color="muted">
-                    {overallStatus.status === 'exceeded' ? 'Over budget by' : 'Remaining'}
+                <View style={styles.varianceItem}>
+                  <Text variant="captionSmall" color="muted">
+                    Net Headroom
                   </Text>
+                  <Spacer y="xs" />
                   <Text
                     variant="bodyMedium"
-                    weight="600"
-                    color={overallStatus.status === 'exceeded' ? 'expense' : 'income'}
+                    weight="700"
+                    color={plannedVsActual.isUnderBudget ? 'income' : 'expense'}
                   >
-                    {overallStatus.status === 'exceeded'
-                      ? formatCurrency(totalExpenseSpentMinor - overallBudget.limitMinor)
-                      : formatCurrency(overallStatus.remainingMinor)}
+                    {plannedVsActual.isUnderBudget ? '+' : ''}
+                    {formatRegionalCurrency(plannedVsActual.varianceMinor, baseCurrency, {
+                      numberFormat: preferences.numberFormat,
+                    })}
                   </Text>
                 </View>
               </View>
-            </>
-          ) : (
-            <View style={styles.emptyPrompt}>
-              <Text variant="body" color="secondary" align="center">
-                Set a monthly spending limit to monitor thresholds and prevent overspending.
-              </Text>
-              <Spacer y="md" />
-              <Button title="Set Monthly Budget" onPress={handleOpenSetOverall} />
-            </View>
-          )}
-        </Card>
+            </Card>
 
-        <Spacer y="xl" />
+            <Spacer y="lg" />
+          </>
+        )}
 
-        {/* Category-specific budgets header */}
-        <View style={styles.sectionHeader}>
-          <Text variant="h3" weight="600">
-            Category Budgets
-          </Text>
-          <TouchableOpacity
-            style={[styles.addCatBtn, { backgroundColor: theme.colors.primarySubtle }]}
-            onPress={() => handleOpenSetCategory()}
-          >
-            <Plus size={16} color={theme.colors.primary} />
-            <Text variant="captionMedium" color="brand" weight="600">
-              Add Budget
+        {/* Category-Specific Budgets Section */}
+        <View style={styles.sectionHeaderRow}>
+          <View style={styles.titleWithIcon}>
+            <Layers size={18} color={theme.colors.textSecondary} />
+            <Text variant="h3" weight="700">
+              Category Budgets
             </Text>
-          </TouchableOpacity>
+          </View>
+          <Button
+            title="Add Category"
+            size="sm"
+            variant="outline"
+            onPress={() => handleOpenCreate('category')}
+          />
         </View>
 
-        <Spacer y="sm" />
+        <Spacer y="xs" />
 
-        {categoryBudgets.length === 0 ? (
+        {evaluatedCategoryBudgets.length === 0 ? (
           <Card variant="flat" padding="lg" style={styles.emptyCard}>
-            <Target size={40} color={theme.colors.textMuted} />
+            <Target size={36} color={theme.colors.textMuted} />
             <Spacer y="sm" />
-            <Text variant="body" color="secondary" align="center">
-              No category-specific budgets configured yet.
+            <Text variant="h3" color="secondary" align="center">
+              No category budgets for this period
             </Text>
             <Spacer y="xs" />
-            <Text variant="caption" color="muted" align="center">
-              Target individual categories like Groceries or Dining to track spending closely.
+            <Text variant="callout" color="muted" align="center">
+              Create category limits (e.g. Groceries, Dining, Shopping) to prevent overspending.
             </Text>
+            <Spacer y="md" />
+            <Button
+              title="Create First Category Budget"
+              size="sm"
+              onPress={() => handleOpenCreate('category')}
+            />
           </Card>
         ) : (
-          <View style={styles.catBudgetsList}>
-            {categoryBudgets.map((b) => {
-              const category = categories.find((c) => c.id === b.categoryId);
-              const spent = transactions
-                .filter((t) => t.categoryId === b.categoryId && t.type === 'expense')
-                .reduce((sum, t) => sum + t.amountMinor, 0);
+          evaluatedCategoryBudgets.map((evalItem) => {
+            const cat = categories.find((c) => c.id === evalItem.budget.categoryId);
 
-              const status = calculateBudgetStatus(spent, b.limitMinor);
-              const catColor = category?.colorKey || theme.colors.primary;
-
-              return (
-                <Card key={b.id} variant="flat" padding="md" style={styles.catBudgetCard}>
-                  <View style={styles.catCardTop}>
-                    <View style={styles.catLeft}>
-                      <View style={[styles.catIconWrap, { backgroundColor: catColor + '25' }]}>
-                        <CategoryIcon
-                          iconKey={category?.iconKey || 'MoreHorizontal'}
-                          size={20}
-                          color={catColor}
-                        />
-                      </View>
-                      <View>
-                        <Text variant="bodyMedium" weight="600">
-                          {category?.name || 'Category'}
-                        </Text>
-                        <Text variant="caption" color="muted">
-                          Limit: {formatCurrency(b.limitMinor)}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.catRight}>
-                      <TouchableOpacity
-                        onPress={() => handleDeleteBudget(b.id)}
-                        style={styles.deleteIconBtn}
-                      >
-                        <Trash2 size={16} color={theme.colors.expense} />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-
-                  <Spacer y="sm" />
-
-                  {/* Progress bar */}
-                  <View style={[styles.progressTrack, { backgroundColor: theme.colors.surfaceSubtle }]}>
+            return (
+              <Card
+                key={evalItem.budget.id}
+                variant="flat"
+                padding="md"
+                style={[
+                  styles.categoryBudgetCard,
+                  evalItem.isExceeded && { borderColor: theme.colors.expense, borderWidth: 1 },
+                ]}
+              >
+                <View style={styles.catCardTop}>
+                  <View style={styles.catLeft}>
                     <View
                       style={[
-                        styles.progressBar,
-                        {
-                          width: `${Math.min(status.percentageUsed, 100)}%`,
-                          backgroundColor:
-                            status.status === 'exceeded'
-                              ? theme.colors.expense
-                              : status.status === 'warning'
-                              ? theme.colors.warning
-                              : theme.colors.income,
-                        },
+                        styles.catIconWrap,
+                        { backgroundColor: (cat?.colorKey || '#64748B') + '25' },
                       ]}
-                    />
-                  </View>
-
-                  <Spacer y="xs" />
-
-                  <View style={styles.metricsRow}>
-                    <Text variant="caption" color="secondary">
-                      Spent: {formatCurrency(spent)} ({Math.round(status.percentageUsed)}%)
-                    </Text>
-                    <Text
-                      variant="caption"
-                      weight="600"
-                      color={status.status === 'exceeded' ? 'expense' : 'secondary'}
                     >
-                      {status.status === 'exceeded'
-                        ? 'Limit Exceeded'
-                        : `${formatCurrency(status.remainingMinor)} left`}
-                    </Text>
+                      <CategoryIcon
+                        iconKey={cat?.iconKey || 'Target'}
+                        size={18}
+                        color={cat?.colorKey || '#64748B'}
+                      />
+                    </View>
+                    <View style={styles.catTitleWrap}>
+                      <Text variant="bodyMedium" weight="700">
+                        {cat?.name || 'Category'}
+                      </Text>
+                      <Text variant="captionSmall" color="muted">
+                        Limit:{' '}
+                        {formatRegionalCurrency(evalItem.budget.limitMinor, baseCurrency, {
+                          numberFormat: preferences.numberFormat,
+                        })}
+                      </Text>
+                    </View>
                   </View>
-                </Card>
-              );
-            })}
-          </View>
+
+                  <View style={styles.catRightActions}>
+                    <TouchableOpacity
+                      onPress={() => handleOpenEdit(evalItem.budget)}
+                      style={styles.actionIconBtn}
+                    >
+                      <Edit2 size={16} color={theme.colors.primary} />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => handleDeleteBudget(evalItem.budget.id)}
+                      style={styles.actionIconBtn}
+                    >
+                      <Trash2 size={16} color={theme.colors.expense} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                <Spacer y="sm" />
+
+                <BudgetProgressBar
+                  spentMinor={evalItem.spentMinor}
+                  limitMinor={evalItem.budget.limitMinor}
+                  percentageUsed={evalItem.percentageUsed}
+                  tier={evalItem.tier}
+                  currencyCode={baseCurrency}
+                />
+              </Card>
+            );
+          })
         )}
 
         <Spacer y="3xl" />
       </ScrollView>
 
-      {/* Set Budget Modal */}
-      <Modal visible={modalVisible} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: theme.colors.surface }]}>
-            <View style={styles.modalHeader}>
-              <Text variant="h3" weight="600">
-                {modalTarget === 'overall' ? 'Set Monthly Budget' : 'Set Category Budget'}
+      {/* Set / Edit Budget Modal */}
+      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+            {/* Modal Header */}
+            <View style={styles.modalHeaderRow}>
+              <Text variant="h3" weight="700">
+                {editingBudgetId ? 'Edit Budget' : 'Create Budget'}
               </Text>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
+              <TouchableOpacity onPress={() => setModalVisible(false)} style={styles.closeBtn}>
                 <X size={20} color={theme.colors.textMuted} />
               </TouchableOpacity>
             </View>
 
             <Spacer y="md" />
 
+            {/* Target Switch: Overall vs Category */}
+            <View style={[styles.targetSwitch, { backgroundColor: theme.colors.surfaceSubtle }]}>
+              <TouchableOpacity
+                onPress={() => setModalTarget('overall')}
+                style={[
+                  styles.targetTab,
+                  modalTarget === 'overall' && { backgroundColor: theme.colors.primary },
+                ]}
+              >
+                <Text
+                  variant="captionMedium"
+                  weight="600"
+                  color={modalTarget === 'overall' ? 'inverse' : 'secondary'}
+                >
+                  Overall
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setModalTarget('category')}
+                style={[
+                  styles.targetTab,
+                  modalTarget === 'category' && { backgroundColor: theme.colors.primary },
+                ]}
+              >
+                <Text
+                  variant="captionMedium"
+                  weight="600"
+                  color={modalTarget === 'category' ? 'inverse' : 'secondary'}
+                >
+                  By Category
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <Spacer y="md" />
+
+            {/* Category Selector if Category selected */}
             {modalTarget === 'category' && (
               <>
                 <Text variant="captionMedium" color="muted">
                   SELECT CATEGORY
                 </Text>
                 <Spacer y="xs" />
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modalCatList}>
-                  {categories.map((c) => {
-                    const isSelected = c.id === selectedCatId;
-                    return (
-                      <TouchableOpacity
-                        key={c.id}
-                        onPress={() => setSelectedCatId(c.id)}
-                        style={[
-                          styles.modalCatPill,
-                          {
-                            backgroundColor: isSelected ? c.colorKey : theme.colors.surfaceSubtle,
-                          },
-                        ]}
-                      >
-                        <Text
-                          variant="captionMedium"
-                          color={isSelected ? 'inverse' : 'primary'}
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.modalCatScroll}>
+                  {categories
+                    .filter((c) => c.transactionType === 'expense' || c.transactionType === 'both')
+                    .map((cat) => {
+                      const isSelected = cat.id === selectedCatId;
+                      return (
+                        <TouchableOpacity
+                          key={cat.id}
+                          onPress={() => setSelectedCatId(cat.id)}
+                          style={[
+                            styles.catModalPill,
+                            isSelected && {
+                              backgroundColor: cat.colorKey + '20',
+                              borderColor: cat.colorKey,
+                            },
+                            { borderColor: theme.colors.border },
+                          ]}
                         >
-                          {c.name}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+                          <CategoryIcon
+                            iconKey={cat.iconKey}
+                            size={14}
+                            color={isSelected ? cat.colorKey : theme.colors.textSecondary}
+                          />
+                          <Text
+                            variant="captionSmall"
+                            weight={isSelected ? '700' : '400'}
+                            color={isSelected ? 'primary' : 'secondary'}
+                            style={{ marginLeft: 6 }}
+                          >
+                            {cat.name}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
                 </ScrollView>
                 <Spacer y="md" />
               </>
             )}
 
+            {/* Period Selector */}
             <Text variant="captionMedium" color="muted">
-              BUDGET LIMIT (₹)
+              BUDGET PERIOD
+            </Text>
+            <Spacer y="xs" />
+            <View style={styles.periodPillsRow}>
+              {(['monthly', 'weekly', 'daily', 'custom'] as BudgetPeriod[]).map((p) => (
+                <TouchableOpacity
+                  key={p}
+                  onPress={() => setModalPeriod(p)}
+                  style={[
+                    styles.periodModalPill,
+                    modalPeriod === p && {
+                      backgroundColor: theme.colors.primary,
+                      borderColor: theme.colors.primary,
+                    },
+                    { borderColor: theme.colors.border },
+                  ]}
+                >
+                  <Text
+                    variant="captionSmall"
+                    weight={modalPeriod === p ? '700' : '400'}
+                    color={modalPeriod === p ? 'inverse' : 'secondary'}
+                  >
+                    {p.charAt(0).toUpperCase() + p.slice(1)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Spacer y="md" />
+
+            {/* Limit Input */}
+            <Text variant="captionMedium" color="muted">
+              LIMIT AMOUNT ({baseCurrency})
             </Text>
             <Spacer y="xs" />
             <TextInput
               style={[
                 styles.modalInput,
                 {
-                  color: theme.colors.textPrimary,
                   backgroundColor: theme.colors.surfaceSubtle,
                   borderColor: theme.colors.border,
+                  color: theme.colors.textPrimary,
                 },
               ]}
-              keyboardType="numeric"
-              placeholder="e.g. 25000"
-              placeholderTextColor={theme.colors.textMuted}
               value={limitInput}
               onChangeText={setLimitInput}
-              autoFocus
+              keyboardType="decimal-pad"
+              placeholder="e.g. 5000"
+              placeholderTextColor={theme.colors.textMuted}
             />
+
+            <Spacer y="md" />
+
+            {/* Configurable Alert Thresholds */}
+            <Text variant="captionMedium" color="muted">
+              ALERT NOTIFICATION THRESHOLDS
+            </Text>
+            <Spacer y="xs" />
+            <View style={styles.thresholdsRow}>
+              {[50, 75, 90, 100].map((t) => {
+                const isActive = selectedThresholds.includes(t);
+                return (
+                  <TouchableOpacity
+                    key={t}
+                    onPress={() => toggleThreshold(t)}
+                    style={[
+                      styles.thresholdChip,
+                      isActive && {
+                        backgroundColor: theme.colors.primary + '20',
+                        borderColor: theme.colors.primary,
+                      },
+                      { borderColor: theme.colors.border },
+                    ]}
+                  >
+                    <Bell size={12} color={isActive ? theme.colors.primary : theme.colors.textMuted} />
+                    <Text
+                      variant="captionSmall"
+                      weight={isActive ? '700' : '400'}
+                      color={isActive ? 'primary' : 'muted'}
+                      style={{ marginLeft: 4 }}
+                    >
+                      {t}%
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
 
             <Spacer y="lg" />
 
+            {/* Modal Actions */}
             <View style={styles.modalBtnRow}>
               <Button
                 title="Cancel"
-                variant="secondary"
+                variant="outline"
+                size="md"
                 onPress={() => setModalVisible(false)}
                 style={{ flex: 1 }}
               />
               <Button
-                title="Save Limit"
+                title="Save Budget"
                 variant="primary"
+                size="md"
                 onPress={handleSaveBudget}
                 style={{ flex: 1 }}
               />
@@ -440,67 +720,78 @@ export const BudgetsScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  scrollContent: {
+  header: {
     paddingHorizontal: 16,
     paddingTop: 16,
+    paddingBottom: 12,
   },
-  header: {
-    paddingVertical: 4,
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  periodSwitch: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    padding: 3,
+  },
+  periodTab: {
+    flex: 1,
+    paddingVertical: 7,
+    alignItems: 'center',
+    borderRadius: 10,
+  },
+  scrollContent: {
+    padding: 16,
+  },
+  overallCard: {
+    borderRadius: 16,
   },
   cardTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  editBtn: {
-    padding: 6,
+  editCircleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  progressTrack: {
-    height: 10,
-    borderRadius: 5,
-    overflow: 'hidden',
+  varianceCard: {
+    borderRadius: 14,
   },
-  progressBar: {
-    height: '100%',
-    borderRadius: 5,
-  },
-  metricsRow: {
+  varianceHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  statusBadgeWrap: {
+  titleWithIcon: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
   },
-  alignRight: {
-    alignItems: 'flex-end',
+  varianceRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
-  emptyPrompt: {
-    alignItems: 'center',
-    paddingVertical: 12,
+  varianceItem: {
+    flex: 1,
   },
-  sectionHeader: {
+  sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  addCatBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-    gap: 4,
   },
   emptyCard: {
     alignItems: 'center',
-    paddingVertical: 32,
+    borderRadius: 14,
+    marginTop: 8,
   },
-  catBudgetsList: {
-    gap: 12,
-  },
-  catBudgetCard: {
-    marginBottom: 8,
+  categoryBudgetCard: {
+    borderRadius: 14,
+    marginTop: 10,
   },
   catCardTop: {
     flexDirection: 'row',
@@ -510,53 +801,101 @@ const styles = StyleSheet.create({
   catLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    flex: 1,
   },
   catIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  catRight: {
+  catTitleWrap: {
+    marginLeft: 10,
+    flex: 1,
+  },
+  catRightActions: {
     flexDirection: 'row',
-    alignItems: 'center',
+    gap: 12,
   },
-  deleteIconBtn: {
-    padding: 6,
+  actionIconBtn: {
+    padding: 4,
   },
-  modalOverlay: {
+  modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  modalContent: {
-    borderRadius: 20,
+    alignItems: 'center',
     padding: 20,
   },
-  modalHeader: {
+  modalCard: {
+    width: '100%',
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 1,
+  },
+  modalHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  modalCatList: {
-    gap: 8,
-    paddingVertical: 4,
+  closeBtn: {
+    padding: 4,
   },
-  modalCatPill: {
-    paddingHorizontal: 12,
+  targetSwitch: {
+    flexDirection: 'row',
+    borderRadius: 10,
+    padding: 3,
+  },
+  targetTab: {
+    flex: 1,
+    paddingVertical: 7,
+    alignItems: 'center',
+    borderRadius: 8,
+  },
+  modalCatScroll: {
+    flexDirection: 'row',
+  },
+  catModalPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 14,
-  },
-  modalInput: {
-    height: 48,
     borderRadius: 12,
     borderWidth: 1,
+    marginRight: 6,
+  },
+  periodPillsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  periodModalPill: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  modalInput: {
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 1,
     paddingHorizontal: 12,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
+  },
+  thresholdsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  thresholdChip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
   },
   modalBtnRow: {
     flexDirection: 'row',
