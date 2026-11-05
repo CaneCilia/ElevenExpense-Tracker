@@ -5,4 +5,6 @@ export * from './export';
 export * from './purchaseCalculations';
 export * from './wishlistCalculations';
 export * from './multiCurrency';
+export * from './paymentClassification';
+
 
