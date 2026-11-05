@@ -98,13 +98,13 @@ export interface PurchaseBudgetImpact {
 
 ## 5. Phase 5 Implementation Checklist
 
-- [ ] **Step 1: Architecture Specification** (`Docs/phase5.md`)
-- [ ] **Step 2: Domain Types & Config Constants** (`src/types/budget.ts`, `src/types/index.ts`)
-- [ ] **Step 3: Database Migration V6** (`src/db/schema.ts`, `src/db/migrations.ts`)
-- [ ] **Step 4: Budget Repository Enhancements** (`src/db/repositories/budgetRepository.ts`)
-- [ ] **Step 5: Budget Calculations, Multi-Tier Alerts, Purchase Integration & Unit Tests** (`src/utils/budgetCalculations.ts`, `test/budget_planner.test.ts`)
-- [ ] **Step 6: Zustand Budget Store Enhancement** (`src/stores/budgetStore.ts`)
-- [ ] **Step 7: UI Components for Budgeting** (`src/components/budget/...`)
-- [ ] **Step 8: BudgetsScreen Enhancement** (Periods, categories, alert thresholds, planned vs actual variance)
-- [ ] **Step 9: Purchase Budget Pre & Post Shopping Integration** (`src/screens/PurchaseListDetailScreen.tsx`, `src/screens/CompletePurchaseScreen.tsx`)
-- [ ] **Step 10: Docs & Roadmap Completion**
+- [x] **Step 1: Architecture Specification** (`Docs/phase5.md`)
+- [x] **Step 2: Domain Types & Config Constants** (`src/types/budget.ts`, `src/types/index.ts`)
+- [x] **Step 3: Database Migration V6** (`src/db/schema.ts`, `src/db/migrations.ts`)
+- [x] **Step 4: Budget Repository Enhancements** (`src/db/repositories/budgetRepository.ts`)
+- [x] **Step 5: Budget Calculations, Multi-Tier Alerts, Purchase Integration & Unit Tests** (`src/utils/budgetCalculations.ts`, `test/budget_planner.test.ts`)
+- [x] **Step 6: Zustand Budget Store Enhancement** (`src/stores/budgetStore.ts`)
+- [x] **Step 7: UI Components for Budgeting** (`src/components/budget/...`)
+- [x] **Step 8: BudgetsScreen Enhancement** (Periods, categories, alert thresholds, planned vs actual variance)
+- [x] **Step 9: Purchase Budget Pre & Post Shopping Integration** (`src/screens/PurchaseListDetailScreen.tsx`, `src/screens/CompletePurchaseScreen.tsx`)
+- [x] **Step 10: Docs & Roadmap Completion**
