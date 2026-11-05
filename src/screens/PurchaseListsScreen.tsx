@@ -18,7 +18,6 @@ import { usePurchaseStore, useCategoryStore } from '@/stores';
 import { PurchaseListStatus } from '@/types';
 import { formatCurrency, toMinorUnits } from '@/utils';
 import { WishlistScreen } from './WishlistScreen';
-import { BudgetsScreen } from './BudgetsScreen';
 import {
   Plus,
   ShoppingBag,
@@ -28,11 +27,10 @@ import {
   X,
   TrendingUp,
   Bookmark,
-  Target,
 } from 'lucide-react-native';
 
 type FilterType = 'all' | 'active' | 'completed' | 'archived';
-type PlannerSection = 'budgets' | 'lists' | 'wishlist';
+type PlannerSection = 'lists' | 'wishlist';
 
 export const PurchaseListsScreen: React.FC = () => {
   const { theme, isDark } = useTheme();
@@ -147,34 +145,6 @@ export const PurchaseListsScreen: React.FC = () => {
         <TouchableOpacity
           style={[
             styles.topSegmentTab,
-            plannerSection === 'budgets' && {
-              backgroundColor: theme.colors.surface,
-              ...theme.shadows.sm,
-            },
-          ]}
-          onPress={() => setPlannerSection('budgets')}
-          activeOpacity={0.7}
-        >
-          <Target
-            size={16}
-            color={plannerSection === 'budgets' ? theme.colors.primary : theme.colors.textMuted}
-          />
-          <Text
-            style={[
-              styles.topSegmentText,
-              {
-                color: plannerSection === 'budgets' ? theme.colors.primary : theme.colors.textMuted,
-                fontWeight: plannerSection === 'budgets' ? '700' : '500',
-              },
-            ]}
-          >
-            Budgets
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.topSegmentTab,
             plannerSection === 'lists' && {
               backgroundColor: theme.colors.surface,
               ...theme.shadows.sm,
@@ -229,9 +199,7 @@ export const PurchaseListsScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      {plannerSection === 'budgets' ? (
-        <BudgetsScreen />
-      ) : plannerSection === 'wishlist' ? (
+      {plannerSection === 'wishlist' ? (
         <WishlistScreen />
       ) : (
         <ScrollView

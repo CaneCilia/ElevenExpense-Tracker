@@ -53,19 +53,19 @@ export const MainTabs: React.FC = () => {
         }}
       />
       <Tab.Screen
-        name="Planner"
-        component={PurchaseListsScreen}
-        options={{
-          tabBarLabel: 'Planner',
-          tabBarIcon: ({ color, size }) => <ShoppingBag color={color} size={size ?? 20} />,
-        }}
-      />
-      <Tab.Screen
         name="Reports"
         component={ReportsScreen}
         options={{
           tabBarLabel: 'Reports',
           tabBarIcon: ({ color, size }) => <PieChart color={color} size={size ?? 20} />,
+        }}
+      />
+      <Tab.Screen
+        name="Planner"
+        component={PurchaseListsScreen}
+        options={{
+          tabBarLabel: 'Planner',
+          tabBarIcon: ({ color, size }) => <ShoppingBag color={color} size={size ?? 20} />,
         }}
       />
       <Tab.Screen

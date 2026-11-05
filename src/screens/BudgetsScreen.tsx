@@ -9,6 +9,7 @@ import {
   Alert,
   RefreshControl,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Screen, Text, Card, Button, Spacer, Divider, Badge } from '@/components/ui';
 import { CategoryIcon } from '@/components/common';
 import { BudgetProgressBar, BudgetAlertBanner } from '@/components/budget';
@@ -38,11 +39,13 @@ import {
   Layers,
   TrendingDown,
   Bell,
+  ArrowLeft,
 } from 'lucide-react-native';
 import { BudgetPeriod, Budget, BudgetEvaluation } from '@/types';
 
 export const BudgetsScreen: React.FC = () => {
   const { theme, isDark } = useTheme();
+  const navigation = useNavigation();
 
   const {
     budgets,
@@ -223,19 +226,30 @@ export const BudgetsScreen: React.FC = () => {
       {/* Top Header & Period Switcher */}
       <View style={[styles.header, { backgroundColor: theme.colors.surface }]}>
         <View style={styles.headerTop}>
-          <View>
-            <Text variant="captionMedium" color="muted">
-              SMART PERSONAL FINANCE
-            </Text>
-            <Text variant="h2" weight="700">
-              Budget Planner
-            </Text>
+          <View style={styles.headerTitleWrap}>
+            {navigation.canGoBack() && (
+              <TouchableOpacity
+                onPress={() => navigation.goBack()}
+                style={[styles.backBtn, { backgroundColor: theme.colors.surfaceSubtle }]}
+                activeOpacity={0.7}
+              >
+                <ArrowLeft size={18} color={theme.colors.textPrimary} />
+              </TouchableOpacity>
+            )}
+            <View>
+              <Text variant="captionMedium" color="muted">
+                FINANCIAL TARGETS
+              </Text>
+              <Text variant="h2" weight="700">
+                Budgets & Caps
+              </Text>
+            </View>
           </View>
           <Button
             title="Set Budget"
             size="sm"
             variant="primary"
-            leadingIcon={<Plus size={16} color="#FFFFFF" />}
+            leadingIcon={<Plus size={16} color={theme.colors.textInverse} />}
             onPress={() => handleOpenCreate('overall')}
           />
         </View>
@@ -728,6 +742,18 @@ const styles = StyleSheet.create({
   headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  headerTitleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   periodSwitch: {

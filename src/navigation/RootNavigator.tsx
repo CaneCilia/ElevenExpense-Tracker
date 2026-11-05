@@ -15,6 +15,7 @@ import {
   ConvertWishlistScreen,
   OnlinePurchasesScreen,
   SubscriptionsScreen,
+  BudgetsScreen,
 } from '@/screens';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -61,6 +62,11 @@ export const RootNavigator: React.FC = () => {
         <Stack.Screen
           name="MainTabs"
           component={MainTabs}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="Budgets"
+          component={BudgetsScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen
