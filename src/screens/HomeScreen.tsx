@@ -200,49 +200,61 @@ export const HomeScreen: React.FC = () => {
         {/* Quick Action Buttons Row */}
         <View style={styles.quickActionsRow}>
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: theme.colors.expenseSubtle }]}
+            style={[
+              styles.actionBtn,
+              { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+            ]}
             onPress={() => navigation.navigate('AddTransaction', { defaultType: 'expense' })}
-            activeOpacity={0.8}
+            activeOpacity={0.7}
           >
-            <MinusCircle size={22} color={theme.colors.expense} />
+            <MinusCircle size={20} color={theme.colors.expense} />
             <Spacer y="xs" />
-            <Text variant="captionMedium" color="expense" weight="600">
-              Add Expense
+            <Text variant="captionMedium" color="primary" weight="600">
+              Expense
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: theme.colors.incomeSubtle }]}
+            style={[
+              styles.actionBtn,
+              { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+            ]}
             onPress={() => navigation.navigate('AddTransaction', { defaultType: 'income' })}
-            activeOpacity={0.8}
+            activeOpacity={0.7}
           >
-            <PlusCircle size={22} color={theme.colors.income} />
+            <PlusCircle size={20} color={theme.colors.income} />
             <Spacer y="xs" />
-            <Text variant="captionMedium" color="income" weight="600">
-              Add Income
+            <Text variant="captionMedium" color="primary" weight="600">
+              Income
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: isDark ? '#2D1F3D' : '#F5F3FF' }]}
+            style={[
+              styles.actionBtn,
+              { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+            ]}
             onPress={() => navigation.navigate('Subscriptions')}
-            activeOpacity={0.8}
+            activeOpacity={0.7}
           >
-            <Repeat size={22} color={isDark ? '#C084FC' : '#7C3AED'} />
+            <Repeat size={20} color={theme.colors.textSecondary} />
             <Spacer y="xs" />
-            <Text variant="captionMedium" style={{ color: isDark ? '#C084FC' : '#7C3AED' }} weight="600">
+            <Text variant="captionMedium" color="primary" weight="600">
               Recurring
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: isDark ? '#14253D' : '#E0F2FE' }]}
+            style={[
+              styles.actionBtn,
+              { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+            ]}
             onPress={() => navigation.navigate('OnlinePurchases')}
-            activeOpacity={0.8}
+            activeOpacity={0.7}
           >
-            <Globe size={22} color="#0284C7" />
+            <Globe size={20} color={theme.colors.textSecondary} />
             <Spacer y="xs" />
-            <Text variant="captionMedium" style={{ color: '#0284C7' }} weight="600">
+            <Text variant="captionMedium" color="primary" weight="600">
               Online
             </Text>
           </TouchableOpacity>
@@ -436,8 +448,9 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     flex: 1,
-    height: 76,
-    borderRadius: 14,
+    height: 68,
+    borderRadius: 12,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
