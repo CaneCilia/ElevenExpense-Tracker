@@ -3,13 +3,13 @@ import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Text, Card, Spacer } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { DailyExpenseReport, DailyExpenseItem, formatRegionalCurrency } from '@/utils';
-import { SupportedCurrency, NumberFormatSystem } from '@/types';
+import { SupportedCurrency, NumberFormatStyle } from '@/types';
 import { BarChart3, TrendingUp, Calendar, Zap } from 'lucide-react-native';
 
 interface DailyExpenseGraphProps {
   report: DailyExpenseReport;
   currencyCode?: string;
-  numberFormat?: NumberFormatSystem;
+  numberFormat?: NumberFormatStyle;
 }
 
 const BAR_MAX_HEIGHT = 110;
@@ -23,7 +23,7 @@ export const DailyExpenseGraph: React.FC<DailyExpenseGraphProps> = ({
   numberFormat = 'indian',
 }) => {
   const { theme, isDark } = useTheme();
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<any>(null);
 
   // Default selection to today or the last day with expenses
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);

@@ -81,7 +81,7 @@ export const DuplicateReviewModal: React.FC<Props> = ({
                 </Text>
 
                 {dup.merchant && (
-                  <Text variant="bodySmall" weight="600" color="primary">
+                  <Text variant="captionMedium" weight="600" color="primary">
                     Merchant: {dup.merchant}
                   </Text>
                 )}

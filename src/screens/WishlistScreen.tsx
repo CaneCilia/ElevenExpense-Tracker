@@ -203,12 +203,11 @@ export const WishlistScreen: React.FC = () => {
           </View>
 
           <Button
+            title="Add Goal"
             size="sm"
             onPress={handleOpenAddModal}
-            leftIcon={<Plus size={16} color="#FFFFFF" />}
-          >
-            Add Goal
-          </Button>
+            leadingIcon={<Plus size={16} color="#FFFFFF" />}
+          />
         </View>
 
         {/* Insights Banner */}
@@ -229,7 +228,7 @@ export const WishlistScreen: React.FC = () => {
             placeholder="Search wishlist items..."
             value={searchQuery}
             onChangeText={setSearchQuery}
-            style={styles.searchInput}
+            containerStyle={styles.searchInput}
           />
           {Boolean(searchQuery) && (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
@@ -238,7 +237,7 @@ export const WishlistScreen: React.FC = () => {
           )}
         </View>
 
-        <Spacer size="sm" />
+        <Spacer y="sm" />
 
         {/* Status Filters */}
         <View style={styles.filterRow}>
@@ -276,11 +275,11 @@ export const WishlistScreen: React.FC = () => {
           )}
         </View>
 
-        <Spacer size="sm" />
+        <Spacer y="sm" />
 
         {/* Priority Filter Row */}
         <View style={styles.priorityFilterRow}>
-          <Text variant="caption" color="textMuted" style={{ marginRight: 6 }}>
+          <Text variant="caption" color="muted" style={{ marginRight: 6 }}>
             Priority:
           </Text>
           {(['all', 'essential', 'important', 'optional'] as (WishlistPriority | 'all')[]).map(
@@ -316,7 +315,7 @@ export const WishlistScreen: React.FC = () => {
           )}
         </View>
 
-        <Spacer size="md" />
+        <Spacer y="md" />
 
         {/* Wishlist Items List */}
         {filteredItems.length === 0 ? (
@@ -329,14 +328,14 @@ export const WishlistScreen: React.FC = () => {
             >
               <Bookmark size={40} color={theme.colors.textMuted} />
             </View>
-            <Text variant="h4" weight="semibold" style={styles.emptyTitle}>
+            <Text variant="subtitle" weight="semibold" style={styles.emptyTitle}>
               No {activeStatus !== 'all' ? activeStatus : ''} wishlist items found
             </Text>
-            <Text variant="body" color="textMuted" align="center" style={styles.emptySubtitle}>
+            <Text variant="body" color="muted" align="center" style={styles.emptySubtitle}>
               Plan your future purchases without impacting your current monthly expenses.
             </Text>
-            <Spacer size="md" />
-            <Button onPress={handleOpenAddModal}>Add Your First Goal</Button>
+            <Spacer y="md" />
+            <Button title="Add Your First Goal" onPress={handleOpenAddModal} />
           </View>
         ) : (
           filteredItems.map((item) => (
@@ -375,7 +374,7 @@ export const WishlistScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <Spacer size="md" />
+            <Spacer y="md" />
 
             <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
               <Input
@@ -386,7 +385,7 @@ export const WishlistScreen: React.FC = () => {
                 autoFocus
               />
 
-              <Spacer size="xs" />
+              <Spacer y="xs" />
 
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1 }}>
@@ -396,7 +395,7 @@ export const WishlistScreen: React.FC = () => {
                     keyboardType="numeric"
                     value={price}
                     onChangeText={setPrice}
-                    leftIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
+                    leadingIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
                   />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -406,15 +405,15 @@ export const WishlistScreen: React.FC = () => {
                     keyboardType="numeric"
                     value={savedAmount}
                     onChangeText={setSavedAmount}
-                    leftIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
+                    leadingIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
                   />
                 </View>
               </View>
 
-              <Spacer size="xs" />
+              <Spacer y="xs" />
 
               {/* Priority Picker */}
-              <Text variant="caption" weight="medium" color="textSecondary" style={{ marginBottom: 6 }}>
+              <Text variant="caption" weight="medium" color="secondary" style={{ marginBottom: 6 }}>
                 Priority Level
               </Text>
               <View style={styles.priorityRow}>
@@ -447,7 +446,7 @@ export const WishlistScreen: React.FC = () => {
                 })}
               </View>
 
-              <Spacer size="xs" />
+              <Spacer y="xs" />
 
               <Input
                 label="Target Purchase Date (YYYY-MM-DD)"
@@ -456,10 +455,10 @@ export const WishlistScreen: React.FC = () => {
                 onChangeText={setTargetDate}
               />
 
-              <Spacer size="xs" />
+              <Spacer y="xs" />
 
               {/* Category selector */}
-              <Text variant="caption" weight="medium" color="textSecondary" style={{ marginBottom: 6 }}>
+              <Text variant="caption" weight="medium" color="secondary" style={{ marginBottom: 6 }}>
                 Category (Optional)
               </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
@@ -509,7 +508,7 @@ export const WishlistScreen: React.FC = () => {
                 onChangeText={setDescription}
               />
 
-              <Spacer size="xs" />
+              <Spacer y="xs" />
 
               <Input
                 label="Product URL (Optional)"
@@ -519,23 +518,21 @@ export const WishlistScreen: React.FC = () => {
               />
             </ScrollView>
 
-            <Spacer size="lg" />
+            <Spacer y="lg" />
 
             <View style={styles.modalButtons}>
               <Button
+                title="Cancel"
                 variant="outline"
                 style={{ flex: 1 }}
                 onPress={() => setIsAddModalOpen(false)}
-              >
-                Cancel
-              </Button>
+              />
               <Button
+                title="Add Goal"
                 style={{ flex: 1 }}
                 loading={isSubmitting}
                 onPress={handleCreateWishlistItem}
-              >
-                Add Goal
-              </Button>
+              />
             </View>
           </View>
         </View>
@@ -567,18 +564,18 @@ export const WishlistScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <Spacer size="sm" />
+            <Spacer y="sm" />
 
             {savingsModalItem && (
-              <Text variant="body" color="textSecondary">
+              <Text variant="body" color="secondary">
                 Allocating towards:{' '}
-                <Text weight="bold" color="textPrimary">
+                <Text weight="bold" color="primary">
                   {savingsModalItem.name}
                 </Text>
               </Text>
             )}
 
-            <Spacer size="md" />
+            <Spacer y="md" />
 
             <Input
               label="Amount to Add to Savings"
@@ -586,27 +583,25 @@ export const WishlistScreen: React.FC = () => {
               keyboardType="numeric"
               value={savingsInput}
               onChangeText={setSavingsInput}
-              leftIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
+              leadingIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
               autoFocus
             />
 
-            <Spacer size="lg" />
+            <Spacer y="lg" />
 
             <View style={styles.modalButtons}>
               <Button
+                title="Cancel"
                 variant="outline"
                 style={{ flex: 1 }}
                 onPress={() => setSavingsModalItem(null)}
-              >
-                Cancel
-              </Button>
+              />
               <Button
+                title="Allocate Savings"
                 style={{ flex: 1 }}
                 loading={isSavingSubmitting}
                 onPress={handleSaveAllocatedSavings}
-              >
-                Allocate Savings
-              </Button>
+              />
             </View>
           </View>
         </View>

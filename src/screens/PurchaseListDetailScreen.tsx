@@ -326,11 +326,10 @@ export const PurchaseListDetailScreen: React.FC = () => {
             </View>
 
             <Badge
-              variant={isCompletedList ? 'success' : 'primary'}
+              label={isCompletedList ? 'Completed' : `${stats.completedItems} / ${stats.totalItems} Items`}
+              variant={isCompletedList ? 'neutral' : 'primary'}
               size="md"
-            >
-              {isCompletedList ? 'Completed' : `${stats.completedItems} / ${stats.totalItems} Items`}
-            </Badge>
+            />
           </View>
 
           {/* Progress Bar */}
@@ -346,7 +345,7 @@ export const PurchaseListDetailScreen: React.FC = () => {
             />
           </View>
 
-          <Spacer size="md" />
+          <Spacer y="md" />
 
           {/* Financial Breakdown */}
           <View style={[styles.statsGrid, { borderTopColor: theme.colors.borderSubtle }]}>
@@ -395,12 +394,11 @@ export const PurchaseListDetailScreen: React.FC = () => {
           {!isCompletedList && (
             <View style={{ marginTop: 14 }}>
               <Button
+                title="Complete Purchase & Record Expense"
                 variant="primary"
                 onPress={handleCompletePurchaseWorkflow}
-                leftIcon={<CheckCircle2 size={18} color="#FFFFFF" />}
-              >
-                Complete Purchase & Record Expense
-              </Button>
+                leadingIcon={<CheckCircle2 size={18} color="#FFFFFF" />}
+              />
             </View>
           )}
         </Card>
@@ -472,16 +470,15 @@ export const PurchaseListDetailScreen: React.FC = () => {
 
           {!isCompletedList && (
             <Button
+              title="Add Item"
               size="sm"
               onPress={handleOpenAddItem}
-              leftIcon={<Plus size={16} color="#FFFFFF" />}
-            >
-              Add Item
-            </Button>
+              leadingIcon={<Plus size={16} color="#FFFFFF" />}
+            />
           )}
         </View>
 
-        <Spacer size="sm" />
+        <Spacer y="sm" />
 
         {/* Checklist List */}
         {displayedItems.length === 0 ? (
@@ -493,9 +490,7 @@ export const PurchaseListDetailScreen: React.FC = () => {
             </Text>
             {currentItems.length === 0 && !isCompletedList && (
               <View style={{ marginTop: 12 }}>
-                <Button size="sm" onPress={handleOpenAddItem}>
-                  Add First Item
-                </Button>
+                <Button title="Add First Item" size="sm" onPress={handleOpenAddItem} />
               </View>
             )}
           </View>
@@ -535,7 +530,7 @@ export const PurchaseListDetailScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <Spacer size="md" />
+            <Spacer y="md" />
 
             <Input
               label="Item Name *"
@@ -545,7 +540,7 @@ export const PurchaseListDetailScreen: React.FC = () => {
               autoFocus
             />
 
-            <Spacer size="xs" />
+            <Spacer y="xs" />
 
             <View style={styles.quantityUnitRow}>
               <View style={{ flex: 1, marginRight: 8 }}>
@@ -567,7 +562,7 @@ export const PurchaseListDetailScreen: React.FC = () => {
               </View>
             </View>
 
-            <Spacer size="xs" />
+            <Spacer y="xs" />
 
             <Input
               label="Estimated Price (Optional)"
@@ -575,13 +570,13 @@ export const PurchaseListDetailScreen: React.FC = () => {
               keyboardType="numeric"
               value={itemPrice}
               onChangeText={setItemPrice}
-              leftIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
+              leadingIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
             />
 
-            <Spacer size="xs" />
+            <Spacer y="xs" />
 
             {/* Priority Picker */}
-            <Text variant="caption" weight="medium" color="textSecondary" style={{ marginBottom: 6 }}>
+            <Text variant="caption" weight="medium" color="secondary" style={{ marginBottom: 6 }}>
               Priority Level
             </Text>
             <View style={styles.priorityRow}>
@@ -614,7 +609,7 @@ export const PurchaseListDetailScreen: React.FC = () => {
               })}
             </View>
 
-            <Spacer size="xs" />
+            <Spacer y="xs" />
 
             <Input
               label="Notes (Optional)"
@@ -623,23 +618,21 @@ export const PurchaseListDetailScreen: React.FC = () => {
               onChangeText={setItemNotes}
             />
 
-            <Spacer size="lg" />
+            <Spacer y="lg" />
 
             <View style={styles.modalButtons}>
               <Button
+                title="Cancel"
                 variant="outline"
                 style={{ flex: 1 }}
                 onPress={() => setIsItemModalOpen(false)}
-              >
-                Cancel
-              </Button>
+              />
               <Button
+                title={editingItemId ? 'Update Item' : 'Add Item'}
                 style={{ flex: 1 }}
                 loading={isSubmittingItem}
                 onPress={handleSaveItem}
-              >
-                {editingItemId ? 'Update Item' : 'Add Item'}
-              </Button>
+              />
             </View>
           </View>
         </View>

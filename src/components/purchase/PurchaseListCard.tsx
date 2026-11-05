@@ -53,17 +53,11 @@ export const PurchaseListCard: React.FC<PurchaseListCardProps> = ({
 
           <View style={styles.statusBadgeRow}>
             {isCompleted ? (
-              <Badge variant="success" size="sm">
-                Completed
-              </Badge>
+              <Badge label="Completed" variant="neutral" size="sm" />
             ) : isArchived ? (
-              <Badge variant="outline" size="sm">
-                Archived
-              </Badge>
+              <Badge label="Archived" variant="neutral" size="sm" />
             ) : (
-              <Badge variant="primary" size="sm">
-                Active
-              </Badge>
+              <Badge label="Active" variant="primary" size="sm" />
             )}
           </View>
         </View>

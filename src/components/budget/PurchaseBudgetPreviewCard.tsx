@@ -32,7 +32,7 @@ export const PurchaseBudgetPreviewCard: React.FC<Props> = ({
               CATEGORY BUDGET INSIGHT
             </Text>
           </View>
-          <Badge label="No Limit Set" variant="outline" size="sm" />
+          <Badge label="No Limit Set" variant="neutral" size="sm" />
         </View>
         <Spacer y="xs" />
         <Text variant="captionMedium" color="muted">
@@ -83,7 +83,7 @@ export const PurchaseBudgetPreviewCard: React.FC<Props> = ({
       {/* Grid of metrics: Available vs Cost vs Remaining */}
       <View style={styles.metricsGrid}>
         <View style={styles.metricItem}>
-          <Text variant="captionSmall" color="muted">
+          <Text variant="caption" color="muted">
             Available Budget
           </Text>
           <Spacer y="xs" />
@@ -93,7 +93,7 @@ export const PurchaseBudgetPreviewCard: React.FC<Props> = ({
         </View>
 
         <View style={styles.metricItem}>
-          <Text variant="captionSmall" color="muted">
+          <Text variant="caption" color="muted">
             {isPostShopping ? 'Actual Cost' : 'Estimated Cost'}
           </Text>
           <Spacer y="xs" />
@@ -103,7 +103,7 @@ export const PurchaseBudgetPreviewCard: React.FC<Props> = ({
         </View>
 
         <View style={styles.metricItem}>
-          <Text variant="captionSmall" color="muted">
+          <Text variant="caption" color="muted">
             Remaining After
           </Text>
           <Spacer y="xs" />
@@ -125,7 +125,7 @@ export const PurchaseBudgetPreviewCard: React.FC<Props> = ({
           <Spacer y="sm" />
           <View style={[styles.alertNotice, { backgroundColor: theme.colors.warning + '18' }]}>
             <AlertTriangle size={15} color={theme.colors.warning} />
-            <Text variant="captionSmall" weight="600" color="secondary" style={{ flex: 1, marginLeft: 6 }}>
+            <Text variant="caption" weight="600" color="secondary" style={{ flex: 1, marginLeft: 6 }}>
               Warning: This purchase will exceed your {impact.categoryName} budget by {formatRegionalCurrency(overrunMinor, currencyCode)}.
             </Text>
           </View>

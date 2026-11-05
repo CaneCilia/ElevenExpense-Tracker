@@ -322,8 +322,8 @@ export const HomeScreen: React.FC = () => {
           {monthlyEvaluation ? (
             <BudgetProgressBar
               spentMinor={monthlyEvaluation.spentMinor}
-              limitMinor={monthlyEvaluation.limitMinor}
-              percentageUsed={monthlyEvaluation.percentage}
+              limitMinor={monthlyEvaluation.budget.limitMinor}
+              percentageUsed={monthlyEvaluation.percentageUsed}
               tier={monthlyEvaluation.tier}
               currencyCode={preferences.baseCurrency}
               showDetails={true}

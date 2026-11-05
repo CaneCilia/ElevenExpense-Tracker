@@ -130,6 +130,9 @@ describe('Financial Calculation Rules & Minor Units', () => {
         id: 'tx_1',
         type: 'expense',
         amountMinor: 50000, // ₹500
+        currencyCode: 'INR',
+        accountId: 'acc_1',
+        paymentMethodId: 'pm_1',
         categoryId: 'food',
         occurredAt: '2026-11-01T10:00:00Z',
         createdAt: '2026-11-01T10:00:00Z',
@@ -139,6 +142,9 @@ describe('Financial Calculation Rules & Minor Units', () => {
         id: 'tx_2',
         type: 'expense',
         amountMinor: 150000, // ₹1500 (Peak)
+        currencyCode: 'INR',
+        accountId: 'acc_1',
+        paymentMethodId: 'pm_1',
         categoryId: 'shopping',
         occurredAt: '2026-11-02T14:00:00Z',
         createdAt: '2026-11-02T14:00:00Z',
@@ -148,6 +154,9 @@ describe('Financial Calculation Rules & Minor Units', () => {
         id: 'tx_3',
         type: 'income',
         amountMinor: 300000, // ₹3000 (Ignored in expense breakdown)
+        currencyCode: 'INR',
+        accountId: 'acc_1',
+        paymentMethodId: 'pm_1',
         categoryId: 'salary',
         occurredAt: '2026-11-02T09:00:00Z',
         createdAt: '2026-11-02T09:00:00Z',

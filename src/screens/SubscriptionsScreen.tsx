@@ -66,7 +66,7 @@ export const SubscriptionsScreen: React.FC = () => {
 
   const { transactions, fetchTransactions } = useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
-  const { accounts, paymentMethods, fetchAccounts, fetchPaymentMethods } = useAccountStore();
+  const { accounts, paymentMethods, fetchAccountsAndMethods } = useAccountStore();
   const { preferences } = useSettingsStore();
 
   const [currentTab, setCurrentTab] = useState<TabType>('active');
@@ -79,8 +79,7 @@ export const SubscriptionsScreen: React.FC = () => {
     fetchRecurring();
     fetchTransactions();
     fetchCategories();
-    fetchAccounts();
-    fetchPaymentMethods();
+    fetchAccountsAndMethods();
   }, []);
 
   const summary = getSummary();
@@ -289,7 +288,7 @@ export const SubscriptionsScreen: React.FC = () => {
           <Card variant="outlined" padding="lg" style={styles.emptyCard}>
             <Layers size={36} color={theme.colors.textMuted} />
             <Spacer y="sm" />
-            <Text variant="bodyLarge" weight="600" align="center">
+            <Text variant="body" weight="600" align="center">
               No {currentTab !== 'all' ? currentTab : ''} subscriptions found
             </Text>
             <Spacer y="xs" />

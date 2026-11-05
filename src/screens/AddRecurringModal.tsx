@@ -20,7 +20,7 @@ import {
   SupportedCurrency,
 } from '@/types';
 import { useRecurringStore, useCategoryStore, useAccountStore, useSettingsStore } from '@/stores';
-import { parseAmountToMinor, formatRegionalCurrency } from '@/utils';
+import { parseCurrencyInput, formatRegionalCurrency } from '@/utils';
 import { X, Bookmark } from 'lucide-react-native';
 
 interface Props {
@@ -117,7 +117,7 @@ export const AddRecurringModal: React.FC<Props> = ({
       Alert.alert('Validation Error', 'Please enter a service or expense name.');
       return;
     }
-    const minor = parseAmountToMinor(amountStr);
+    const minor = parseCurrencyInput(amountStr);
     if (minor <= 0) {
       Alert.alert('Validation Error', 'Please enter a valid payment amount.');
       return;

@@ -237,7 +237,7 @@ export const OnlinePurchasesScreen: React.FC = () => {
           <Text variant="h3" weight="700">
             Online Orders & Expenses
           </Text>
-          <Badge label={`${onlineTransactions.length}`} size="sm" variant="brand" />
+          <Badge label={`${onlineTransactions.length}`} size="sm" variant="primary" />
         </View>
 
         <Spacer y="xs" />
@@ -296,7 +296,7 @@ export const OnlinePurchasesScreen: React.FC = () => {
                         })}
                       </Text>
                       {tx.referenceNumber && (
-                        <Text variant="captionSmall" color="muted">
+                        <Text variant="caption" color="muted">
                           Ref: {tx.referenceNumber}
                         </Text>
                       )}

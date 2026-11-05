@@ -62,7 +62,8 @@ export const usePurchaseStore = create<PurchaseState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const activeFilter = status !== undefined ? status : get().filterStatus === 'all' ? undefined : get().filterStatus;
-      const lists = await purchaseListRepository.getAll(activeFilter);
+      const targetFilter = activeFilter === 'all' ? undefined : activeFilter;
+      const lists = await purchaseListRepository.getAll(targetFilter);
       set({ lists, isLoading: false });
     } catch (err: any) {
       set({ error: err?.message || 'Failed to fetch purchase lists', isLoading: false });

@@ -103,7 +103,7 @@ export const SubscriptionCard: React.FC<Props> = ({
           </View>
           <View style={styles.titleContainer}>
             <View style={styles.nameRow}>
-              <Text variant="bodyLarge" weight="600" numberOfLines={1}>
+              <Text variant="body" weight="600" numberOfLines={1}>
                 {item.name}
               </Text>
               {item.subscriptionTier && (

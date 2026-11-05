@@ -45,13 +45,13 @@ export const CurrencySelectorModal: React.FC<CurrencySelectorModalProps> = ({
               style={[
                 styles.modalCard,
                 {
-                  backgroundColor: theme.colors.card,
+                  backgroundColor: theme.colors.surface,
                   borderColor: theme.colors.border,
                 },
               ]}
             >
               <View style={[styles.header, { borderBottomColor: theme.colors.border }]}>
-                <Text style={[styles.title, { color: theme.colors.text }]}>{title}</Text>
+                <Text style={[styles.title, { color: theme.colors.textPrimary }]}>{title}</Text>
                 <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                   <X size={20} color={theme.colors.textSecondary} />
                 </TouchableOpacity>
@@ -83,14 +83,14 @@ export const CurrencySelectorModal: React.FC<CurrencySelectorModalProps> = ({
                       <View style={styles.flagSymbolContainer}>
                         <Text style={styles.flagText}>{item.flag}</Text>
                         <View style={[styles.symbolBadge, { backgroundColor: isDark ? '#334155' : '#E2E8F0' }]}>
-                          <Text style={[styles.symbolText, { color: theme.colors.text }]}>
+                          <Text style={[styles.symbolText, { color: theme.colors.textPrimary }]}>
                             {item.symbol}
                           </Text>
                         </View>
                       </View>
 
                       <View style={styles.textContainer}>
-                        <Text style={[styles.currencyCode, { color: theme.colors.text }]}>
+                        <Text style={[styles.currencyCode, { color: theme.colors.textPrimary }]}>
                           {item.code}
                         </Text>
                         <Text style={[styles.currencyName, { color: theme.colors.textSecondary }]}>

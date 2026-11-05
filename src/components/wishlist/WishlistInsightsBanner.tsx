@@ -34,12 +34,12 @@ export const WishlistInsightsBanner: React.FC<WishlistInsightsBannerProps> = ({ 
         </View>
       </View>
 
-      <Spacer size="sm" />
+      <Spacer y="sm" />
 
       {/* Metrics Row */}
       <View style={styles.metricsGrid}>
         <View style={styles.metricItem}>
-          <Text variant="caption" color="textMuted">
+          <Text variant="caption" color="muted">
             Total Target Value
           </Text>
           <Text variant="body" weight="bold">
@@ -48,7 +48,7 @@ export const WishlistInsightsBanner: React.FC<WishlistInsightsBannerProps> = ({ 
         </View>
 
         <View style={styles.metricItem}>
-          <Text variant="caption" color="textMuted">
+          <Text variant="caption" color="muted">
             Current Saved
           </Text>
           <Text variant="body" weight="bold" style={{ color: theme.colors.income }}>
@@ -57,7 +57,7 @@ export const WishlistInsightsBanner: React.FC<WishlistInsightsBannerProps> = ({ 
         </View>
 
         <View style={styles.metricItem}>
-          <Text variant="caption" color="textMuted">
+          <Text variant="caption" color="muted">
             Due in 30 Days
           </Text>
           <Text variant="body" weight="bold">

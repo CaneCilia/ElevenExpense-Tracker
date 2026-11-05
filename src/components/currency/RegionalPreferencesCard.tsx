@@ -39,14 +39,14 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
   const sampleAmountMinor = 125000000; // 12,50,000 or 1,250,000
 
   return (
-    <Card variant="elevated" padding="medium" style={styles.cardContainer}>
+    <Card variant="elevated" padding="md" style={styles.cardContainer}>
       {/* Card Header */}
       <View style={styles.headerRow}>
         <View style={[styles.iconBox, { backgroundColor: isDark ? '#1E293B' : '#EEF2FF' }]}>
           <Globe size={20} color={theme.colors.primary} />
         </View>
         <View style={styles.headerTextContainer}>
-          <Text style={[styles.headerTitle, { color: theme.colors.text }]}>
+          <Text style={[styles.headerTitle, { color: theme.colors.textPrimary }]}>
             Regional & Currency Settings
           </Text>
           <Text style={[styles.headerSubtitle, { color: theme.colors.textSecondary }]}>
@@ -85,7 +85,7 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
                 <Text
                   style={[
                     styles.chipText,
-                    { color: isSelected ? '#FFFFFF' : theme.colors.text },
+                    { color: isSelected ? '#FFFFFF' : theme.colors.textPrimary },
                     isSelected && styles.chipTextBold,
                   ]}
                 >
@@ -116,7 +116,7 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
           <View style={styles.selectorLeft}>
             <Text style={styles.flagIcon}>{activeCurrencyMeta.flag}</Text>
             <View>
-              <Text style={[styles.selectorValue, { color: theme.colors.text }]}>
+              <Text style={[styles.selectorValue, { color: theme.colors.textPrimary }]}>
                 {activeCurrencyMeta.code} ({activeCurrencyMeta.symbol}) - {activeCurrencyMeta.name}
               </Text>
               <Text style={[styles.selectorHint, { color: theme.colors.textSecondary }]}>
@@ -163,7 +163,7 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
                 <Text
                   style={[
                     styles.optionTitle,
-                    { color: isSelected ? theme.colors.primary : theme.colors.text },
+                    { color: isSelected ? theme.colors.primary : theme.colors.textPrimary },
                   ]}
                 >
                   {pattern}
@@ -212,7 +212,7 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
                   color:
                     preferences.numberFormat === 'indian'
                       ? theme.colors.primary
-                      : theme.colors.text,
+                      : theme.colors.textPrimary,
                 },
               ]}
             >
@@ -251,7 +251,7 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
                   color:
                     preferences.numberFormat === 'standard'
                       ? theme.colors.primary
-                      : theme.colors.text,
+                      : theme.colors.textPrimary,
                 },
               ]}
             >

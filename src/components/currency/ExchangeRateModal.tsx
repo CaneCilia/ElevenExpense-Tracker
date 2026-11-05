@@ -91,12 +91,12 @@ export const ExchangeRateModal: React.FC<ExchangeRateModalProps> = ({
             <View
               style={[
                 styles.modalCard,
-                { backgroundColor: theme.colors.card, borderColor: theme.colors.border },
+                { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
               ]}
             >
               <View style={[styles.header, { borderBottomColor: theme.colors.border }]}>
                 <View>
-                  <Text style={[styles.title, { color: theme.colors.text }]}>
+                  <Text style={[styles.title, { color: theme.colors.textPrimary }]}>
                     Offline Exchange Rates
                   </Text>
                   <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
@@ -130,7 +130,7 @@ export const ExchangeRateModal: React.FC<ExchangeRateModalProps> = ({
                       <View style={styles.currInfo}>
                         <Text style={styles.flag}>{meta.flag}</Text>
                         <View>
-                          <Text style={[styles.currName, { color: theme.colors.text }]}>
+                          <Text style={[styles.currName, { color: theme.colors.textPrimary }]}>
                             1 {fc} ({meta.symbol})
                           </Text>
                           <Text style={[styles.currSub, { color: theme.colors.textSecondary }]}>
@@ -145,7 +145,7 @@ export const ExchangeRateModal: React.FC<ExchangeRateModalProps> = ({
                             styles.input,
                             {
                               backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-                              color: theme.colors.text,
+                              color: theme.colors.textPrimary,
                               borderColor: theme.colors.border,
                             },
                           ]}

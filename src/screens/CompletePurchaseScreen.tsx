@@ -261,11 +261,11 @@ export const CompletePurchaseScreen: React.FC = () => {
             activeOpacity={0.7}
           >
             <Receipt size={22} color={mode === 'single' ? theme.colors.primary : theme.colors.textMuted} />
-            <Spacer size="xs" />
+            <Spacer y="xs" />
             <Text variant="body" weight="bold" style={{ color: mode === 'single' ? theme.colors.primary : theme.colors.textPrimary }}>
               Single Expense
             </Text>
-            <Text variant="caption" color="textMuted" align="center" style={{ marginTop: 2 }}>
+            <Text variant="caption" color="muted" align="center" style={{ marginTop: 2 }}>
               1 consolidated transaction for the total amount
             </Text>
           </TouchableOpacity>
@@ -283,21 +283,21 @@ export const CompletePurchaseScreen: React.FC = () => {
             activeOpacity={0.7}
           >
             <Layers size={22} color={mode === 'itemized' ? theme.colors.primary : theme.colors.textMuted} />
-            <Spacer size="xs" />
+            <Spacer y="xs" />
             <Text variant="body" weight="bold" style={{ color: mode === 'itemized' ? theme.colors.primary : theme.colors.textPrimary }}>
               Itemized Expenses
             </Text>
-            <Text variant="caption" color="textMuted" align="center" style={{ marginTop: 2 }}>
+            <Text variant="caption" color="muted" align="center" style={{ marginTop: 2 }}>
               Individual expense record for each purchased item
             </Text>
           </TouchableOpacity>
         </View>
 
-        <Spacer size="md" />
+        <Spacer y="md" />
 
         {/* Step 2: Items and Actual Prices */}
         <View style={styles.sectionRowWithCount}>
-          <Text variant="caption" weight="bold" color="textMuted">
+          <Text variant="caption" weight="bold" color="muted">
             2. ENTER ACTUAL PRICES ({includedCount} SELECTED)
           </Text>
         </View>
@@ -339,7 +339,7 @@ export const CompletePurchaseScreen: React.FC = () => {
                 >
                   {item.name}
                 </Text>
-                <Text variant="caption" color="textMuted">
+                <Text variant="caption" color="muted">
                   {item.quantity} {item.unit}
                 </Text>
               </View>
@@ -353,23 +353,23 @@ export const CompletePurchaseScreen: React.FC = () => {
                   value={item.actualPriceInput}
                   onChangeText={(val) => handlePriceChange(item.itemId, val)}
                   editable={item.isIncluded}
-                  style={styles.priceInputField}
+                  containerStyle={styles.priceInputField}
                 />
               </View>
             </View>
           ))}
         </Card>
 
-        <Spacer size="md" />
+        <Spacer y="md" />
 
         {/* Step 3: Account & Payment Method */}
-        <Text variant="caption" weight="bold" color="textMuted" style={styles.sectionHeader}>
+        <Text variant="caption" weight="bold" color="muted" style={styles.sectionHeader}>
           3. PAYMENT ACCOUNT & METHOD
         </Text>
 
-        <Card variant="default" style={styles.paymentCard}>
+        <Card variant="flat" style={styles.paymentCard}>
           {/* Account selector */}
-          <Text variant="caption" weight="semibold" color="textSecondary" style={{ marginBottom: 6 }}>
+          <Text variant="caption" weight="semibold" color="secondary" style={{ marginBottom: 6 }}>
             Select Account
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
@@ -403,10 +403,10 @@ export const CompletePurchaseScreen: React.FC = () => {
             })}
           </ScrollView>
 
-          <Spacer size="sm" />
+          <Spacer y="sm" />
 
           {/* Payment method selector */}
-          <Text variant="caption" weight="semibold" color="textSecondary" style={{ marginBottom: 6 }}>
+          <Text variant="caption" weight="semibold" color="secondary" style={{ marginBottom: 6 }}>
             Payment Method
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
@@ -440,7 +440,7 @@ export const CompletePurchaseScreen: React.FC = () => {
             })}
           </ScrollView>
 
-          <Spacer size="sm" />
+          <Spacer y="sm" />
 
           <Input
             label="Transaction Note"
@@ -450,7 +450,7 @@ export const CompletePurchaseScreen: React.FC = () => {
           />
         </Card>
 
-        <Spacer size="lg" />
+        <Spacer y="lg" />
 
         {/* Category Budget Post-Shopping Impact */}
         <PurchaseBudgetPreviewCard
@@ -460,13 +460,13 @@ export const CompletePurchaseScreen: React.FC = () => {
           actualTotalMinor={calculatedTotalMinor}
         />
 
-        <Spacer size="md" />
+        <Spacer y="md" />
 
         {/* Total Summary Banner */}
         <Card variant="elevated" style={styles.totalCard}>
           <View style={styles.totalRow}>
             <View>
-              <Text variant="caption" color="textMuted">
+              <Text variant="caption" color="muted">
                 TOTAL ACTUAL PURCHASE
               </Text>
               <Text variant="h2" weight="bold" style={{ color: theme.colors.expense }}>
@@ -474,21 +474,18 @@ export const CompletePurchaseScreen: React.FC = () => {
               </Text>
             </View>
 
-            <Badge variant="primary" size="md">
-              {includedCount} items
-            </Badge>
+            <Badge label={`${includedCount} items`} variant="primary" size="md" />
           </View>
 
-          <Spacer size="md" />
+          <Spacer y="md" />
 
           <Button
+            title="Confirm & Save to Ledger"
             size="lg"
             loading={isSubmitting}
             onPress={handleConfirmPurchase}
-            leftIcon={<CheckCircle2 size={20} color="#FFFFFF" />}
-          >
-            Confirm & Save to Ledger
-          </Button>
+            leadingIcon={<CheckCircle2 size={20} color="#FFFFFF" />}
+          />
         </Card>
       </ScrollView>
     </Screen>

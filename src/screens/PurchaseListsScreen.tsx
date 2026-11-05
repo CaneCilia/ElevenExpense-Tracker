@@ -224,12 +224,11 @@ export const PurchaseListsScreen: React.FC = () => {
             </View>
 
             <Button
+              title="New List"
               size="sm"
               onPress={() => setIsCreateModalOpen(true)}
-              leftIcon={<Plus size={16} color="#FFFFFF" />}
-            >
-              New List
-            </Button>
+              leadingIcon={<Plus size={16} color="#FFFFFF" />}
+            />
           </View>
 
           {/* Quick Stat Tiles */}
@@ -294,7 +293,7 @@ export const PurchaseListsScreen: React.FC = () => {
             })}
           </View>
 
-          <Spacer size="md" />
+          <Spacer y="md" />
 
           {/* Purchase Lists Items */}
           {filteredLists.length === 0 ? (
@@ -307,16 +306,14 @@ export const PurchaseListsScreen: React.FC = () => {
               >
                 <ShoppingBag size={40} color={theme.colors.textMuted} />
               </View>
-              <Text variant="h4" weight="semibold" style={styles.emptyTitle}>
+              <Text variant="subtitle" weight="semibold" style={styles.emptyTitle}>
                 No {activeFilter !== 'all' ? activeFilter : ''} purchase lists found
               </Text>
               <Text variant="body" color="textMuted" align="center" style={styles.emptySubtitle}>
                 Organize your groceries, shopping items, and planned purchases in advance.
               </Text>
-              <Spacer size="md" />
-              <Button onPress={() => setIsCreateModalOpen(true)}>
-                Create Your First List
-              </Button>
+              <Spacer y="md" />
+              <Button title="Create Your First List" onPress={() => setIsCreateModalOpen(true)} />
             </View>
           ) : (
             filteredLists.map((list) => (
@@ -359,7 +356,7 @@ export const PurchaseListsScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <Spacer size="md" />
+            <Spacer y="md" />
 
             <Input
               label="List Name"
@@ -369,7 +366,7 @@ export const PurchaseListsScreen: React.FC = () => {
               autoFocus
             />
 
-            <Spacer size="sm" />
+            <Spacer y="sm" />
 
             <Input
               label="Estimated Budget (Optional)"
@@ -377,13 +374,13 @@ export const PurchaseListsScreen: React.FC = () => {
               keyboardType="numeric"
               value={newListBudget}
               onChangeText={setNewListBudget}
-              leftIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
+              leadingIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
             />
 
-            <Spacer size="sm" />
+            <Spacer y="sm" />
 
             {/* Category selection */}
-            <Text variant="caption" weight="medium" color="textSecondary" style={{ marginBottom: 6 }}>
+            <Text variant="caption" weight="medium" color="secondary" style={{ marginBottom: 6 }}>
               Default Category (Optional)
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoryScroll}>
@@ -438,23 +435,21 @@ export const PurchaseListsScreen: React.FC = () => {
                 })}
             </ScrollView>
 
-            <Spacer size="lg" />
+            <Spacer y="lg" />
 
             <View style={styles.modalButtons}>
               <Button
+                title="Cancel"
                 variant="outline"
                 style={{ flex: 1 }}
                 onPress={() => setIsCreateModalOpen(false)}
-              >
-                Cancel
-              </Button>
+              />
               <Button
+                title="Create List"
                 style={{ flex: 1 }}
                 loading={isSubmitting}
                 onPress={handleCreateList}
-              >
-                Create List
-              </Button>
+              />
             </View>
           </View>
         </View>

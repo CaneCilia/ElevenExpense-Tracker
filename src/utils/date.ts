@@ -76,7 +76,7 @@ export function formatShortDate(isoString: string): string {
   });
 }
 
-export type PeriodType = 'today' | 'this_month' | 'last_month' | 'this_year' | 'all';
+export type PeriodType = 'today' | 'this_week' | 'this_month' | 'last_month' | 'this_year' | 'all';
 
 export interface PeriodBounds {
   start: string; // ISO 8601 string
@@ -96,6 +96,15 @@ export function getPeriodBounds(period: PeriodType, referenceDate = new Date()):
       const start = new Date(year, month, referenceDate.getDate(), 0, 0, 0, 0);
       const end = new Date(year, month, referenceDate.getDate(), 23, 59, 59, 999);
       return { start: start.toISOString(), end: end.toISOString(), label: 'Today' };
+    }
+    case 'this_week': {
+      const day = referenceDate.getDay();
+      const diffToMonday = referenceDate.getDate() - day + (day === 0 ? -6 : 1);
+      const start = new Date(year, month, diffToMonday, 0, 0, 0, 0);
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+      end.setHours(23, 59, 59, 999);
+      return { start: start.toISOString(), end: end.toISOString(), label: 'This Week' };
     }
     case 'this_month': {
       const start = new Date(year, month, 1, 0, 0, 0, 0);

@@ -265,14 +265,12 @@ export const WishlistDetailScreen: React.FC = () => {
               </View>
 
               {isPurchased && (
-                <Badge variant="success" size="sm" style={{ marginTop: 4 }}>
-                  Purchased
-                </Badge>
+                <Badge label="Purchased" variant="neutral" size="sm" style={{ marginTop: 4 }} />
               )}
             </View>
           </View>
 
-          <Spacer size="sm" />
+          <Spacer y="sm" />
 
           {/* Progress Bar */}
           <View style={styles.progressBarSection}>
@@ -338,29 +336,30 @@ export const WishlistDetailScreen: React.FC = () => {
           {!isPurchased && (
             <View style={{ marginTop: 14 }}>
               <Button
-                variant={progress.isFullyFunded ? 'success' : 'primary'}
+                title={
+                  progress.isFullyFunded
+                    ? 'Goal Fully Funded! Mark as Bought'
+                    : 'Purchase & Record as Expense'
+                }
+                variant="primary"
                 onPress={handleConvertToExpense}
-                leftIcon={<CheckCircle2 size={18} color="#FFFFFF" />}
-              >
-                {progress.isFullyFunded
-                  ? 'Goal Fully Funded! Mark as Bought'
-                  : 'Purchase & Record as Expense'}
-              </Button>
+                leadingIcon={<CheckCircle2 size={18} color="#FFFFFF" />}
+              />
             </View>
           )}
         </Card>
 
         {/* Quick Savings Allocator Section */}
         {!isPurchased && (
-          <Card variant="default" style={styles.allocatorCard}>
+          <Card variant="flat" style={styles.allocatorCard}>
             <View style={styles.allocatorHeader}>
               <PiggyBank size={18} color={theme.colors.primary} />
-              <Text variant="caption" weight="bold" color="textMuted">
+              <Text variant="caption" weight="bold" color="muted">
                 QUICK SAVINGS ALLOCATOR
               </Text>
             </View>
 
-            <Spacer size="sm" />
+            <Spacer y="sm" />
 
             <View style={styles.quickChipRow}>
               {[50000, 100000, 200000, 500000].map((minor) => (
@@ -382,7 +381,7 @@ export const WishlistDetailScreen: React.FC = () => {
               ))}
             </View>
 
-            <Spacer size="sm" />
+            <Spacer y="sm" />
 
             <View style={styles.customSavingsRow}>
               <View style={{ flex: 1, marginRight: 8 }}>
@@ -391,17 +390,15 @@ export const WishlistDetailScreen: React.FC = () => {
                   keyboardType="numeric"
                   value={customSavings}
                   onChangeText={setCustomSavings}
-                  leftIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
+                  leadingIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
                 />
               </View>
-              <Button size="sm" onPress={handleAddCustomSavings}>
-                Add
-              </Button>
+              <Button title="Add" size="sm" onPress={handleAddCustomSavings} />
             </View>
           </Card>
         )}
 
-        <Spacer size="sm" />
+        <Spacer y="sm" />
 
         {/* Details and Links Card */}
         <Card variant="flat" style={styles.detailsCard}>
@@ -473,7 +470,7 @@ export const WishlistDetailScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <Spacer size="md" />
+            <Spacer y="md" />
 
             <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 380 }}>
               <Input
@@ -482,17 +479,17 @@ export const WishlistDetailScreen: React.FC = () => {
                 onChangeText={setEditName}
               />
 
-              <Spacer size="xs" />
+              <Spacer y="xs" />
 
               <Input
                 label="Target Price"
                 keyboardType="numeric"
                 value={editPrice}
                 onChangeText={setEditPrice}
-                leftIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
+                leadingIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
               />
 
-              <Spacer size="xs" />
+              <Spacer y="xs" />
 
               <Input
                 label="Target Date (YYYY-MM-DD)"
@@ -500,7 +497,7 @@ export const WishlistDetailScreen: React.FC = () => {
                 onChangeText={setEditTargetDate}
               />
 
-              <Spacer size="xs" />
+              <Spacer y="xs" />
 
               <Input
                 label="Description"
@@ -508,7 +505,7 @@ export const WishlistDetailScreen: React.FC = () => {
                 onChangeText={setEditDescription}
               />
 
-              <Spacer size="xs" />
+              <Spacer y="xs" />
 
               <Input
                 label="Product URL"
@@ -517,23 +514,21 @@ export const WishlistDetailScreen: React.FC = () => {
               />
             </ScrollView>
 
-            <Spacer size="lg" />
+            <Spacer y="lg" />
 
             <View style={styles.modalButtons}>
               <Button
+                title="Cancel"
                 variant="outline"
                 style={{ flex: 1 }}
                 onPress={() => setIsEditModalOpen(false)}
-              >
-                Cancel
-              </Button>
+              />
               <Button
+                title="Save Changes"
                 style={{ flex: 1 }}
                 loading={isSubmittingEdit}
                 onPress={handleSaveEdit}
-              >
-                Save Changes
-              </Button>
+              />
             </View>
           </View>
         </View>

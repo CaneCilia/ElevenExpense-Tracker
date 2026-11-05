@@ -363,7 +363,7 @@ export const BudgetsScreen: React.FC = () => {
 
               <View style={styles.varianceRow}>
                 <View style={styles.varianceItem}>
-                  <Text variant="captionSmall" color="muted">
+                  <Text variant="caption" color="muted">
                     Total Planned
                   </Text>
                   <Spacer y="xs" />
@@ -375,7 +375,7 @@ export const BudgetsScreen: React.FC = () => {
                 </View>
 
                 <View style={styles.varianceItem}>
-                  <Text variant="captionSmall" color="muted">
+                  <Text variant="caption" color="muted">
                     Total Actual
                   </Text>
                   <Spacer y="xs" />
@@ -387,7 +387,7 @@ export const BudgetsScreen: React.FC = () => {
                 </View>
 
                 <View style={styles.varianceItem}>
-                  <Text variant="captionSmall" color="muted">
+                  <Text variant="caption" color="muted">
                     Net Headroom
                   </Text>
                   <Spacer y="xs" />
@@ -477,7 +477,7 @@ export const BudgetsScreen: React.FC = () => {
                       <Text variant="bodyMedium" weight="700">
                         {cat?.name || 'Category'}
                       </Text>
-                      <Text variant="captionSmall" color="muted">
+                      <Text variant="caption" color="muted">
                         Limit:{' '}
                         {formatRegionalCurrency(evalItem.budget.limitMinor, baseCurrency, {
                           numberFormat: preferences.numberFormat,
@@ -602,7 +602,7 @@ export const BudgetsScreen: React.FC = () => {
                             color={isSelected ? cat.colorKey : theme.colors.textSecondary}
                           />
                           <Text
-                            variant="captionSmall"
+                            variant="caption"
                             weight={isSelected ? '700' : '400'}
                             color={isSelected ? 'primary' : 'secondary'}
                             style={{ marginLeft: 6 }}
@@ -637,7 +637,7 @@ export const BudgetsScreen: React.FC = () => {
                   ]}
                 >
                   <Text
-                    variant="captionSmall"
+                    variant="caption"
                     weight={modalPeriod === p ? '700' : '400'}
                     color={modalPeriod === p ? 'inverse' : 'secondary'}
                   >
@@ -695,7 +695,7 @@ export const BudgetsScreen: React.FC = () => {
                   >
                     <Bell size={12} color={isActive ? theme.colors.primary : theme.colors.textMuted} />
                     <Text
-                      variant="captionSmall"
+                      variant="caption"
                       weight={isActive ? '700' : '400'}
                       color={isActive ? 'primary' : 'muted'}
                       style={{ marginLeft: 4 }}

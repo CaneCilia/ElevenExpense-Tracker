@@ -60,8 +60,10 @@ export const useWishlistStore = create<WishlistState>((set, get) => ({
   fetchWishlist: async () => {
     set({ isLoading: true, error: null });
     try {
-      const status = get().filterStatus === 'all' ? undefined : get().filterStatus;
-      const priority = get().filterPriority === 'all' ? undefined : get().filterPriority;
+      const status: WishlistStatus | undefined =
+        get().filterStatus === 'all' ? undefined : (get().filterStatus as WishlistStatus);
+      const priority: WishlistPriority | undefined =
+        get().filterPriority === 'all' ? undefined : (get().filterPriority as WishlistPriority);
       const items = await wishlistRepository.getAll(status, priority);
       const insights = await wishlistRepository.getInsights();
       set({ items, insights, isLoading: false });

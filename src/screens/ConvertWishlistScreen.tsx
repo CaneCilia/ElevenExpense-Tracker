@@ -173,43 +173,41 @@ export const ConvertWishlistScreen: React.FC = () => {
               <Text variant="body" weight="bold">
                 {item.name}
               </Text>
-              <Text variant="caption" color="textMuted">
+              <Text variant="caption" color="muted">
                 Planned: {formatCurrency(item.estimatedPriceMinor)} | Saved: {formatCurrency(item.savedAmountMinor || 0)}
               </Text>
             </View>
-            <Badge variant="primary" size="sm">
-              {item.priority}
-            </Badge>
+            <Badge label={item.priority} variant="primary" size="sm" />
           </View>
         </Card>
 
-        <Spacer size="md" />
+        <Spacer y="md" />
 
         {/* Input Actual Paid Amount */}
-        <Text variant="caption" weight="bold" color="textMuted" style={styles.sectionHeader}>
+        <Text variant="caption" weight="bold" color="muted" style={styles.sectionHeader}>
           1. ACTUAL PURCHASE PRICE
         </Text>
-        <Card variant="default" style={styles.formCard}>
+        <Card variant="flat" style={styles.formCard}>
           <Input
             label="Actual Amount Paid *"
             placeholder="0.00"
             keyboardType="numeric"
             value={actualPrice}
             onChangeText={setActualPrice}
-            leftIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
+            leadingIcon={<Text style={{ color: theme.colors.textMuted }}>₹</Text>}
             autoFocus
           />
         </Card>
 
-        <Spacer size="md" />
+        <Spacer y="md" />
 
         {/* Payment Account and Method */}
-        <Text variant="caption" weight="bold" color="textMuted" style={styles.sectionHeader}>
+        <Text variant="caption" weight="bold" color="muted" style={styles.sectionHeader}>
           2. PAYMENT METHOD & ACCOUNT
         </Text>
-        <Card variant="default" style={styles.formCard}>
+        <Card variant="flat" style={styles.formCard}>
           {/* Account */}
-          <Text variant="caption" weight="semibold" color="textSecondary" style={{ marginBottom: 6 }}>
+          <Text variant="caption" weight="semibold" color="secondary" style={{ marginBottom: 6 }}>
             Paid From Account
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
@@ -243,10 +241,10 @@ export const ConvertWishlistScreen: React.FC = () => {
             })}
           </ScrollView>
 
-          <Spacer size="xs" />
+          <Spacer y="xs" />
 
           {/* Payment Method */}
-          <Text variant="caption" weight="semibold" color="textSecondary" style={{ marginBottom: 6 }}>
+          <Text variant="caption" weight="semibold" color="secondary" style={{ marginBottom: 6 }}>
             Payment Method
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
@@ -280,10 +278,10 @@ export const ConvertWishlistScreen: React.FC = () => {
             })}
           </ScrollView>
 
-          <Spacer size="xs" />
+          <Spacer y="xs" />
 
           {/* Category */}
-          <Text variant="caption" weight="semibold" color="textSecondary" style={{ marginBottom: 6 }}>
+          <Text variant="caption" weight="semibold" color="secondary" style={{ marginBottom: 6 }}>
             Expense Category
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
@@ -319,7 +317,7 @@ export const ConvertWishlistScreen: React.FC = () => {
               })}
           </ScrollView>
 
-          <Spacer size="xs" />
+          <Spacer y="xs" />
 
           <Input
             label="Transaction Note"
@@ -329,17 +327,16 @@ export const ConvertWishlistScreen: React.FC = () => {
           />
         </Card>
 
-        <Spacer size="lg" />
+        <Spacer y="lg" />
 
         {/* Confirm Action CTA */}
         <Button
+          title="Confirm Purchase & Add to Ledger"
           size="lg"
           loading={isSubmitting}
           onPress={handleConfirmConversion}
-          leftIcon={<CheckCircle2 size={20} color="#FFFFFF" />}
-        >
-          Confirm Purchase & Add to Ledger
-        </Button>
+          leadingIcon={<CheckCircle2 size={20} color="#FFFFFF" />}
+        />
       </ScrollView>
     </Screen>
   );

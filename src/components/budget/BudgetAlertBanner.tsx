@@ -57,7 +57,7 @@ export const BudgetAlertBanner: React.FC<Props> = ({ evaluation, onDismiss }) =>
         <Text variant="captionMedium" weight="700" style={{ color: bannerColor }}>
           {title}
         </Text>
-        <Text variant="captionSmall" color="secondary">
+        <Text variant="caption" color="secondary">
           {description}
         </Text>
       </View>

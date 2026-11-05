@@ -92,7 +92,7 @@ export const UpcomingCalendarCard: React.FC<Props> = ({
               </View>
 
               {/* Subtotal */}
-              <Text variant="bodyLarge" weight="700">
+              <Text variant="body" weight="700">
                 {formatRegionalCurrency(entry.totalMinor, (currencyCode as SupportedCurrency))}
               </Text>
             </View>

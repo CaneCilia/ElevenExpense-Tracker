@@ -68,7 +68,7 @@ export const RecurringDetectionModal: React.FC<Props> = ({
                 <Card variant="outlined" padding="md" style={styles.patternCard}>
                   <View style={styles.patternHeader}>
                     <View style={styles.patternLeft}>
-                      <Text variant="bodyLarge" weight="700">
+                      <Text variant="body" weight="700">
                         {item.merchant}
                       </Text>
                       <Text variant="caption" color="muted">

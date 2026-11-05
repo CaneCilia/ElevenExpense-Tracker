@@ -344,7 +344,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
                   selectedCurrency,
                   currentRate,
                   preferences.numberFormat
-                ).fullTrail}
+                ).compactSummary}
               </Text>
             </View>
           )}

@@ -357,7 +357,7 @@ export const LedgerScreen: React.FC = () => {
               onPress={() => setDuplicateModalVisible(true)}
               style={[styles.reviewBtn, { backgroundColor: theme.colors.warning }]}
             >
-              <Text variant="captionSmall" weight="700" color="inverse">
+              <Text variant="caption" weight="700" color="inverse">
                 Review
               </Text>
             </TouchableOpacity>

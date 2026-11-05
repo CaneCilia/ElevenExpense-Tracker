@@ -102,9 +102,7 @@ export const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
             </View>
 
             {isPurchased && (
-              <Badge variant="success" size="sm" style={{ marginTop: 4 }}>
-                Purchased
-              </Badge>
+              <Badge label="Purchased" variant="neutral" size="sm" style={{ marginTop: 4 }} />
             )}
           </View>
         </View>
