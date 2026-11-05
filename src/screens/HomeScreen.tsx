@@ -26,18 +26,18 @@ import {
 import {
   TrendingUp,
   TrendingDown,
-  PlusCircle,
-  MinusCircle,
-  Clock,
+  Plus,
   ArrowRight,
   Sun,
   Moon,
-  ShoppingBag,
   Repeat,
   Globe,
   Target,
+  Clock,
+  ChevronRight,
+  Sparkles,
 } from 'lucide-react-native';
-import { SupportedCurrency } from '@/types';
+import { SupportedCurrency, CURRENCIES } from '@/types';
 
 export const HomeScreen: React.FC = () => {
   const { theme, isDark, toggleMode } = useTheme();
@@ -105,19 +105,27 @@ export const HomeScreen: React.FC = () => {
   }, [transactions]);
 
   const currentDateString = new Date().toLocaleDateString('en-IN', {
-    weekday: 'long',
+    weekday: 'short',
     day: 'numeric',
     month: 'short',
   });
+
+  const currencySymbol = CURRENCIES[preferences.baseCurrency]?.symbol || '₹';
 
   return (
     <Screen padding="none" scrollable>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={handleRefresh} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={handleRefresh}
+            tintColor={theme.colors.primary}
+          />
+        }
       >
-        {/* Header Greeting & Theme Switcher */}
+        {/* Top Header Bar */}
         <View style={styles.topBar}>
           <View>
             <Text variant="captionMedium" color="muted">
@@ -127,26 +135,44 @@ export const HomeScreen: React.FC = () => {
               Overview
             </Text>
           </View>
-          <TouchableOpacity
-            onPress={toggleMode}
-            style={[styles.themeBtn, { backgroundColor: theme.colors.surface }]}
-          >
-            {isDark ? (
-              <Sun size={20} color={theme.colors.warning} />
-            ) : (
-              <Moon size={20} color={theme.colors.primary} />
-            )}
-          </TouchableOpacity>
+          <View style={styles.topActions}>
+            <View style={[styles.currencyChip, { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border }]}>
+              <Text variant="caption" weight="700" color="brand">
+                {preferences.baseCurrency}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={toggleMode}
+              style={[styles.themeBtn, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              {isDark ? (
+                <Sun size={18} color={theme.colors.warning} />
+              ) : (
+                <Moon size={18} color={theme.colors.primary} />
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
 
         <Spacer y="md" />
 
-        {/* Hero Net Balance Card */}
-        <Card variant="elevated" padding="lg" style={styles.heroCard}>
-          <Text variant="captionMedium" color="muted">
-            TOTAL NET CASH FLOW ({bounds.label.toUpperCase()})
-          </Text>
+        {/* Hero Financial Health Card */}
+        <Card variant="flat" padding="lg" style={styles.heroCard}>
+          <View style={styles.heroHeaderRow}>
+            <Text variant="captionMedium" color="muted">
+              NET CASH FLOW
+            </Text>
+            <View style={[styles.periodBadge, { backgroundColor: theme.colors.surfaceSubtle }]}>
+              <Text variant="caption" weight="600" color="secondary">
+                {bounds.label}
+              </Text>
+            </View>
+          </View>
+
           <Spacer y="xs" />
+
           <Text
             variant="display"
             weight="700"
@@ -162,133 +188,114 @@ export const HomeScreen: React.FC = () => {
           <Divider subtle />
           <Spacer y="md" />
 
-          {/* Income & Expense Metrics */}
-          <View style={styles.summaryRow}>
-            <View style={styles.summaryItem}>
-              <View style={[styles.iconBadge, { backgroundColor: theme.colors.incomeSubtle }]}>
-                <TrendingUp size={18} color={theme.colors.income} />
-              </View>
-              <View>
+          {/* Metrics Trio: Income, Expense & Today's Outflow */}
+          <View style={styles.metricsTrioRow}>
+            <View style={styles.trioCol}>
+              <View style={styles.trioLabelRow}>
+                <View style={[styles.trioDot, { backgroundColor: theme.colors.income }]} />
                 <Text variant="caption" color="muted">
-                  Total Income
-                </Text>
-                <Text variant="amountMedium" color="income">
-                  +{formatRegionalCurrency(summary.totalIncomeMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
+                  Income
                 </Text>
               </View>
+              <Text variant="bodyMedium" weight="700" color="income">
+                +{formatRegionalCurrency(summary.totalIncomeMinor, preferences.baseCurrency, {
+                  numberFormat: preferences.numberFormat,
+                })}
+              </Text>
             </View>
 
             <Divider orientation="vertical" />
 
-            <View style={styles.summaryItem}>
-              <View style={[styles.iconBadge, { backgroundColor: theme.colors.expenseSubtle }]}>
-                <TrendingDown size={18} color={theme.colors.expense} />
-              </View>
-              <View>
+            <View style={styles.trioCol}>
+              <View style={styles.trioLabelRow}>
+                <View style={[styles.trioDot, { backgroundColor: theme.colors.expense }]} />
                 <Text variant="caption" color="muted">
-                  Total Expenses
-                </Text>
-                <Text variant="amountMedium" color="expense">
-                  -{formatRegionalCurrency(summary.totalExpenseMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
+                  Expenses
                 </Text>
               </View>
+              <Text variant="bodyMedium" weight="700" color="expense">
+                -{formatRegionalCurrency(summary.totalExpenseMinor, preferences.baseCurrency, {
+                  numberFormat: preferences.numberFormat,
+                })}
+              </Text>
+            </View>
+
+            <Divider orientation="vertical" />
+
+            <View style={styles.trioCol}>
+              <View style={styles.trioLabelRow}>
+                <Clock size={11} color={theme.colors.textMuted} />
+                <Text variant="caption" color="muted">
+                  Today
+                </Text>
+              </View>
+              <Text variant="bodyMedium" weight="700" color="secondary">
+                {formatRegionalCurrency(todaySpendingMinor, preferences.baseCurrency, {
+                  numberFormat: preferences.numberFormat,
+                })}
+              </Text>
             </View>
           </View>
         </Card>
 
         <Spacer y="md" />
 
-        {/* Today's Spending Pill */}
-        <View
-          style={[
-            styles.todayPill,
-            { backgroundColor: theme.colors.surface, borderColor: theme.colors.borderSubtle },
-          ]}
-        >
-          <View style={styles.todayLeft}>
-            <Clock size={16} color={theme.colors.textSecondary} />
-            <Text variant="bodyMedium" color="secondary">
-              Today's Outflow
-            </Text>
-          </View>
-          <Text variant="subtitle" weight="700" color="expense">
-            {formatRegionalCurrency(todaySpendingMinor, preferences.baseCurrency, { numberFormat: preferences.numberFormat })}
-          </Text>
-        </View>
-
-        <Spacer y="lg" />
-
-        {/* Quick Action Buttons Row */}
-        <View style={styles.quickActionsRow}>
+        {/* Action Shortcuts Pill Row */}
+        <View style={styles.actionShortcutsRow}>
           <TouchableOpacity
-            style={[
-              styles.actionBtn,
-              { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-            ]}
+            style={[styles.primaryActionBtn, { backgroundColor: theme.colors.primary }]}
             onPress={() => navigation.navigate('AddTransaction', { defaultType: 'expense' })}
-            activeOpacity={0.7}
+            activeOpacity={0.8}
           >
-            <MinusCircle size={20} color={theme.colors.expense} />
-            <Spacer y="xs" />
-            <Text variant="captionMedium" color="primary" weight="600">
-              Expense
+            <Plus size={16} color="#FFFFFF" />
+            <Text variant="captionMedium" weight="700" style={{ color: '#FFFFFF', marginLeft: 4 }}>
+              Add Expense
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[
-              styles.actionBtn,
-              { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-            ]}
+            style={[styles.secondaryActionBtn, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}
             onPress={() => navigation.navigate('AddTransaction', { defaultType: 'income' })}
             activeOpacity={0.7}
           >
-            <PlusCircle size={20} color={theme.colors.income} />
-            <Spacer y="xs" />
-            <Text variant="captionMedium" color="primary" weight="600">
+            <Plus size={16} color={theme.colors.income} />
+            <Text variant="captionMedium" weight="600" color="primary" style={{ marginLeft: 4 }}>
               Income
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[
-              styles.actionBtn,
-              { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-            ]}
+            style={[styles.iconActionBtn, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}
             onPress={() => navigation.navigate('Subscriptions')}
             activeOpacity={0.7}
           >
-            <Repeat size={20} color={theme.colors.textSecondary} />
-            <Spacer y="xs" />
-            <Text variant="captionMedium" color="primary" weight="600">
-              Recurring
-            </Text>
+            <Repeat size={16} color={theme.colors.textSecondary} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[
-              styles.actionBtn,
-              { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-            ]}
+            style={[styles.iconActionBtn, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}
             onPress={() => navigation.navigate('OnlinePurchases')}
             activeOpacity={0.7}
           >
-            <Globe size={20} color={theme.colors.textSecondary} />
-            <Spacer y="xs" />
-            <Text variant="captionMedium" color="primary" weight="600">
-              Online
-            </Text>
+            <Globe size={16} color={theme.colors.textSecondary} />
           </TouchableOpacity>
         </View>
 
-        {/* Urgent Recurring Reminders (Only displays when items are due or overdue) */}
-        <RecurringReminderBanner
-          reminders={recurringReminders}
-          currencyCode={preferences.baseCurrency}
-          onPressViewAll={() => navigation.navigate('Subscriptions')}
-        />
+        {/* Urgent Recurring Reminders */}
+        {recurringReminders.length > 0 && (
+          <>
+            <Spacer y="sm" />
+            <RecurringReminderBanner
+              reminders={recurringReminders}
+              currencyCode={preferences.baseCurrency}
+              onPressViewAll={() => navigation.navigate('Subscriptions')}
+            />
+          </>
+        )}
 
-        {/* Monthly Budget Cap & Navigation Card */}
+        <Spacer y="md" />
+
+        {/* Monthly Budget Cap Progress Card */}
         <Card variant="flat" padding="md" style={styles.budgetCard}>
           <View style={styles.budgetHeaderRow}>
             <View style={styles.budgetTitleLeft}>
@@ -313,7 +320,7 @@ export const HomeScreen: React.FC = () => {
               <Text variant="captionMedium" color="brand" weight="600">
                 Manage
               </Text>
-              <ArrowRight size={13} color={theme.colors.primary} />
+              <ChevronRight size={14} color={theme.colors.primary} />
             </TouchableOpacity>
           </View>
 
@@ -347,21 +354,22 @@ export const HomeScreen: React.FC = () => {
 
         {/* Recent Transactions Section */}
         <View style={styles.sectionHeader}>
-          <Text variant="h3" weight="600">
+          <Text variant="h3" weight="700">
             Recent Transactions
           </Text>
           <TouchableOpacity
             onPress={() => navigation.navigate('MainTabs', { screen: 'Ledger' })}
             style={styles.seeAllBtn}
+            activeOpacity={0.7}
           >
             <Text variant="captionMedium" color="brand" weight="600">
               See All
             </Text>
-            <ArrowRight size={14} color={theme.colors.primary} />
+            <ArrowRight size={13} color={theme.colors.primary} />
           </TouchableOpacity>
         </View>
 
-        <Spacer y="sm" />
+        <Spacer y="xs" />
 
         {recentTransactions.length === 0 ? (
           <Card variant="flat" padding="lg" style={styles.emptyCard}>
@@ -370,11 +378,11 @@ export const HomeScreen: React.FC = () => {
             </Text>
             <Spacer y="xs" />
             <Text variant="caption" color="muted" align="center">
-              Tap "Add Expense" or "Add Income" above to get started.
+              Tap "Add Expense" above to start logging.
             </Text>
           </Card>
         ) : (
-          <Card variant="flat" padding="none">
+          <Card variant="flat" padding="none" style={styles.transactionsCard}>
             {recentTransactions.map((tx, idx) => {
               const category = categories.find((c) => c.id === tx.categoryId);
               const isExpense = tx.type === 'expense';
@@ -398,29 +406,29 @@ export const HomeScreen: React.FC = () => {
                     <View
                       style={[
                         styles.catIconCircle,
-                        { backgroundColor: (category?.colorKey || '#64748B') + '20' },
+                        { backgroundColor: (category?.colorKey || '#64748B') + '15' },
                       ]}
                     >
                       <CategoryIcon
                         iconKey={category?.iconKey || 'MoreHorizontal'}
-                        size={20}
+                        size={18}
                         color={category?.colorKey || '#64748B'}
                       />
                     </View>
 
                     <View style={styles.txDetails}>
                       <Text variant="bodyMedium" weight="600" numberOfLines={1}>
-                        {category?.name || 'General'}
+                        {tx.merchant || category?.name || 'General'}
                       </Text>
                       <Text variant="caption" color="muted" numberOfLines={1}>
-                        {tx.note || formatTime(tx.occurredAt)}
+                        {category?.name ? `${category.name} · ` : ''}{formatTime(tx.occurredAt)}
                       </Text>
                     </View>
 
                     <View style={styles.txAmountCol}>
                       <Text
                         variant="amountMedium"
-                        weight="600"
+                        weight="700"
                         color={isExpense ? 'expense' : 'income'}
                       >
                         {isExpense ? '-' : '+'}
@@ -438,11 +446,7 @@ export const HomeScreen: React.FC = () => {
                             )}
                           </Text>
                         </View>
-                      ) : (
-                        <Text variant="caption" color="muted">
-                          {formatTime(tx.occurredAt)}
-                        </Text>
-                      )}
+                      ) : null}
                     </View>
                   </TouchableOpacity>
                   {!isLast && <Divider subtle />}
@@ -452,7 +456,7 @@ export const HomeScreen: React.FC = () => {
           </Card>
         )}
 
-        <Spacer y="3xl" />
+        <Spacer y="2xl" />
       </ScrollView>
     </Screen>
   );
@@ -461,99 +465,165 @@ export const HomeScreen: React.FC = () => {
 const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 12,
+    paddingBottom: 24,
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  currencyChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
   themeBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
   heroCard: {
     borderRadius: 16,
   },
-  summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-  },
-  summaryItem: {
+  heroHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-  },
-  iconBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  todayPill: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
   },
-  subscriptionBanner: {
+  periodBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  metricsTrioRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
+    justifyContent: 'space-between',
   },
-  todayLeft: {
+  trioCol: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  trioLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginBottom: 4,
+  },
+  trioDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  actionShortcutsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  quickActionsRow: {
+  primaryActionBtn: {
+    flex: 2,
     flexDirection: 'row',
-    gap: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 44,
+    borderRadius: 12,
   },
-  actionBtn: {
-    flex: 1,
-    height: 68,
+  secondaryActionBtn: {
+    flex: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  iconActionBtn: {
+    width: 44,
+    height: 44,
     borderRadius: 12,
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  budgetCard: {
+    borderRadius: 16,
+  },
+  budgetHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  budgetTitleLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  budgetIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  manageBudgetBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+  noBudgetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 4,
+  },
+  noBudgetText: {
+    flex: 1,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: 2,
   },
   seeAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    paddingVertical: 4,
   },
   emptyCard: {
-    borderRadius: 14,
+    borderRadius: 16,
     alignItems: 'center',
+    paddingVertical: 32,
+  },
+  transactionsCard: {
+    borderRadius: 16,
+    overflow: 'hidden',
   },
   txRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 13,
   },
   catIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -569,43 +639,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 2,
-  },
-  budgetCard: {
-    borderRadius: 14,
-    marginTop: 12,
-  },
-  budgetHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  budgetTitleLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  budgetIconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  manageBudgetBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  noBudgetRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingVertical: 4,
-  },
-  noBudgetText: {
-    flex: 1,
   },
 });
