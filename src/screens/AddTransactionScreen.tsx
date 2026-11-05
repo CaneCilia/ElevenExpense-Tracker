@@ -298,7 +298,9 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
                 },
               ]}
             >
-              <Text style={styles.pillFlag}>{currencyMeta.flag}</Text>
+              <Text variant="captionMedium" weight="700">
+                {currencyMeta.symbol}
+              </Text>
               <Text variant="captionMedium" weight="600">
                 {selectedCurrency}
               </Text>
@@ -616,10 +618,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 14,
     borderWidth: 1,
-    gap: 4,
-  },
-  pillFlag: {
-    fontSize: 14,
+    gap: 6,
   },
   amountDisplay: {
     flexDirection: 'row',

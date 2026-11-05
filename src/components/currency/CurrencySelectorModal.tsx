@@ -81,7 +81,6 @@ export const CurrencySelectorModal: React.FC<CurrencySelectorModalProps> = ({
                       activeOpacity={0.7}
                     >
                       <View style={styles.flagSymbolContainer}>
-                        <Text style={styles.flagText}>{item.flag}</Text>
                         <View style={[styles.symbolBadge, { backgroundColor: isDark ? '#334155' : '#E2E8F0' }]}>
                           <Text style={[styles.symbolText, { color: theme.colors.textPrimary }]}>
                             {item.symbol}
@@ -160,11 +159,7 @@ const styles = StyleSheet.create({
   flagSymbolContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
     marginRight: 14,
-  },
-  flagText: {
-    fontSize: 22,
   },
   symbolBadge: {
     width: 28,

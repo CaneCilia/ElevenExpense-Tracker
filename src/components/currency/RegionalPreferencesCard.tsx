@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { Globe, DollarSign, Calendar, Hash, Check } from 'lucide-react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { Globe, Calendar, Hash, ChevronDown, ChevronUp, Check, SlidersHorizontal } from 'lucide-react-native';
 import { useTheme } from '@/theme';
 import {
   SupportedCountry,
@@ -12,7 +12,7 @@ import {
   CURRENCIES,
 } from '@/types';
 import { formatRegionalCurrency, formatRegionalDate } from '@/utils';
-import { Card } from '@/components/ui';
+import { Card, Text, Spacer } from '@/components/ui';
 import { CurrencySelectorModal } from './CurrencySelectorModal';
 
 interface RegionalPreferencesCardProps {
@@ -31,6 +31,7 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
 }) => {
   const { theme, isDark } = useTheme();
   const [currencyModalVisible, setCurrencyModalVisible] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const activeCountry = COUNTRIES[preferences.country] || COUNTRIES.IN;
   const activeCurrencyMeta = CURRENCIES[preferences.baseCurrency] || CURRENCIES.INR;
@@ -39,234 +40,311 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
   const sampleAmountMinor = 125000000; // 12,50,000 or 1,250,000
 
   return (
-    <Card variant="elevated" padding="md" style={styles.cardContainer}>
-      {/* Card Header */}
-      <View style={styles.headerRow}>
-        <View style={[styles.iconBox, { backgroundColor: isDark ? '#1E293B' : '#EEF2FF' }]}>
-          <Globe size={20} color={theme.colors.primary} />
+    <Card variant="flat" padding="none" style={styles.cardContainer}>
+      {/* Accordion Toggle Header */}
+      <TouchableOpacity
+        style={styles.headerButton}
+        onPress={() => setIsExpanded(!isExpanded)}
+        activeOpacity={0.7}
+      >
+        <View style={styles.headerLeft}>
+          <View style={[styles.iconBox, { backgroundColor: theme.colors.surfaceSubtle }]}>
+            <Globe size={18} color={theme.colors.textPrimary} />
+          </View>
+          <View style={styles.headerTextCol}>
+            <Text variant="subtitle" weight="600">
+              Regional & Formatting
+            </Text>
+            <Text variant="caption" color="secondary">
+              {activeCountry.name} · {activeCurrencyMeta.code} ({activeCurrencyMeta.symbol}) · {preferences.dateFormat}
+            </Text>
+          </View>
         </View>
-        <View style={styles.headerTextContainer}>
-          <Text style={[styles.headerTitle, { color: theme.colors.textPrimary }]}>
-            Regional & Currency Settings
-          </Text>
-          <Text style={[styles.headerSubtitle, { color: theme.colors.textSecondary }]}>
-            Target country, base currency, and format defaults
-          </Text>
-        </View>
-      </View>
 
-      {/* 1. Country Selector */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionLabel, { color: theme.colors.textSecondary }]}>
-          Country / Region
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-          {COUNTRY_OPTIONS.map((code) => {
-            const country = COUNTRIES[code];
-            const isSelected = preferences.country === code;
-            return (
-              <TouchableOpacity
-                key={code}
-                style={[
-                  styles.countryChip,
-                  {
-                    backgroundColor: isSelected
-                      ? theme.colors.primary
-                      : isDark
-                      ? '#1E293B'
-                      : '#F1F5F9',
-                    borderColor: isSelected ? theme.colors.primary : theme.colors.border,
-                  },
-                ]}
-                onPress={() => onUpdateCountry(code)}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.chipFlag}>{country.flag}</Text>
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: isSelected ? '#FFFFFF' : theme.colors.textPrimary },
-                    isSelected && styles.chipTextBold,
-                  ]}
-                >
-                  {country.name}
+        <View style={[styles.expandToggleBadge, { backgroundColor: theme.colors.surfaceSubtle }]}>
+          <Text variant="caption" weight="600" color="secondary" style={styles.expandLabel}>
+            {isExpanded ? 'Hide' : 'Customize'}
+          </Text>
+          {isExpanded ? (
+            <ChevronUp size={14} color={theme.colors.textSecondary} />
+          ) : (
+            <ChevronDown size={14} color={theme.colors.textSecondary} />
+          )}
+        </View>
+      </TouchableOpacity>
+
+      {/* Collapsed Summary Chips */}
+      {!isExpanded && (
+        <View style={[styles.summaryRow, { borderTopColor: theme.colors.border }]}>
+          <View style={[styles.summaryChip, { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border }]}>
+            <Text variant="caption" weight="700" color="brand">
+              {preferences.country}
+            </Text>
+            <Text variant="caption" color="secondary">
+              {activeCountry.name}
+            </Text>
+          </View>
+
+          <View style={[styles.summaryChip, { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border }]}>
+            <Text variant="caption" weight="700" color="brand">
+              {activeCurrencyMeta.symbol}
+            </Text>
+            <Text variant="caption" color="secondary">
+              {activeCurrencyMeta.code}
+            </Text>
+          </View>
+
+          <View style={[styles.summaryChip, { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border }]}>
+            <Text variant="caption" color="secondary">
+              {preferences.dateFormat}
+            </Text>
+          </View>
+
+          <View style={[styles.summaryChip, { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border }]}>
+            <Text variant="caption" color="secondary">
+              {preferences.numberFormat === 'indian' ? 'Lakhs' : 'Millions'}
+            </Text>
+          </View>
+        </View>
+      )}
+
+      {/* Expanded Interactive Configuration Panel */}
+      {isExpanded && (
+        <View style={[styles.expandedContent, { borderTopColor: theme.colors.border }]}>
+          {/* 1. Country Selector */}
+          <View style={styles.section}>
+            <Text variant="captionMedium" color="muted" style={styles.sectionTitle}>
+              TARGET REGION
+            </Text>
+            <Spacer y="xs" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+              {COUNTRY_OPTIONS.map((code) => {
+                const country = COUNTRIES[code];
+                const isSelected = preferences.country === code;
+                return (
+                  <TouchableOpacity
+                    key={code}
+                    style={[
+                      styles.countryChip,
+                      {
+                        backgroundColor: isSelected
+                          ? theme.colors.primarySubtle
+                          : theme.colors.surfaceSubtle,
+                        borderColor: isSelected ? theme.colors.primary : theme.colors.border,
+                      },
+                    ]}
+                    onPress={() => onUpdateCountry(code)}
+                    activeOpacity={0.7}
+                  >
+                    <View
+                      style={[
+                        styles.countryCodeBadge,
+                        {
+                          backgroundColor: isSelected ? theme.colors.primary : theme.colors.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        variant="caption"
+                        weight="700"
+                        style={{ color: isSelected ? '#FFFFFF' : theme.colors.textPrimary }}
+                      >
+                        {code}
+                      </Text>
+                    </View>
+                    <Text
+                      variant="captionMedium"
+                      weight={isSelected ? '600' : '400'}
+                      color={isSelected ? 'brand' : 'primary'}
+                    >
+                      {country.name}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          <Spacer y="md" />
+
+          {/* 2. Base Currency */}
+          <View style={styles.section}>
+            <Text variant="captionMedium" color="muted" style={styles.sectionTitle}>
+              BASE LEDGER CURRENCY
+            </Text>
+            <Spacer y="xs" />
+            <TouchableOpacity
+              style={[
+                styles.selectorRow,
+                {
+                  backgroundColor: theme.colors.surfaceSubtle,
+                  borderColor: theme.colors.border,
+                },
+              ]}
+              onPress={() => setCurrencyModalVisible(true)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.selectorLeft}>
+                <View style={[styles.currencySymbolBadge, { backgroundColor: theme.colors.primarySubtle }]}>
+                  <Text variant="subtitle" weight="700" color="brand">
+                    {activeCurrencyMeta.symbol}
+                  </Text>
+                </View>
+                <View style={styles.currencyDetails}>
+                  <Text variant="body" weight="600">
+                    {activeCurrencyMeta.code} ({activeCurrencyMeta.symbol}) - {activeCurrencyMeta.name}
+                  </Text>
+                  <Text variant="caption" color="secondary">
+                    All accounts and analytics balance in this unit
+                  </Text>
+                </View>
+              </View>
+              <View style={[styles.changeBadge, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+                <Text variant="captionMedium" weight="600" color="brand">
+                  Change
                 </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
+              </View>
+            </TouchableOpacity>
+          </View>
 
-      {/* 2. Base Currency */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionLabel, { color: theme.colors.textSecondary }]}>
-          Base Currency
-        </Text>
-        <TouchableOpacity
-          style={[
-            styles.selectorRow,
-            {
-              backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
-              borderColor: theme.colors.border,
-            },
-          ]}
-          onPress={() => setCurrencyModalVisible(true)}
-          activeOpacity={0.7}
-        >
-          <View style={styles.selectorLeft}>
-            <Text style={styles.flagIcon}>{activeCurrencyMeta.flag}</Text>
-            <View>
-              <Text style={[styles.selectorValue, { color: theme.colors.textPrimary }]}>
-                {activeCurrencyMeta.code} ({activeCurrencyMeta.symbol}) - {activeCurrencyMeta.name}
-              </Text>
-              <Text style={[styles.selectorHint, { color: theme.colors.textSecondary }]}>
-                All financial accounts and analytics are consolidated in this currency
+          <Spacer y="md" />
+
+          {/* 3. Date Format Pattern */}
+          <View style={styles.section}>
+            <View style={styles.sectionTitleRow}>
+              <Calendar size={13} color={theme.colors.textMuted} />
+              <Text variant="captionMedium" color="muted" style={styles.sectionTitleWithIcon}>
+                DATE FORMAT
               </Text>
             </View>
+            <Spacer y="xs" />
+            <View style={styles.gridRow}>
+              {DATE_FORMATS.map((pattern) => {
+                const isSelected = preferences.dateFormat === pattern;
+                return (
+                  <TouchableOpacity
+                    key={pattern}
+                    style={[
+                      styles.optionButton,
+                      {
+                        backgroundColor: isSelected
+                          ? theme.colors.primarySubtle
+                          : theme.colors.surfaceSubtle,
+                        borderColor: isSelected ? theme.colors.primary : theme.colors.border,
+                      },
+                    ]}
+                    onPress={() => onUpdatePreferences({ dateFormat: pattern })}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      variant="captionMedium"
+                      weight={isSelected ? '700' : '500'}
+                      color={isSelected ? 'brand' : 'primary'}
+                    >
+                      {pattern}
+                    </Text>
+                    <Text variant="caption" color="secondary" style={styles.optionPreview}>
+                      {formatRegionalDate(sampleDate, pattern)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
-          <View style={[styles.changeBadge, { backgroundColor: isDark ? '#334155' : '#E2E8F0' }]}>
-            <Text style={[styles.changeText, { color: theme.colors.primary }]}>Change</Text>
-          </View>
-        </TouchableOpacity>
-      </View>
 
-      {/* 3. Date Format Pattern */}
-      <View style={styles.section}>
-        <View style={styles.sectionTitleRow}>
-          <Calendar size={14} color={theme.colors.textSecondary} />
-          <Text style={[styles.sectionLabel, { color: theme.colors.textSecondary, marginLeft: 4 }]}>
-            Date Format
-          </Text>
-        </View>
-        <View style={styles.gridRow}>
-          {DATE_FORMATS.map((pattern) => {
-            const isSelected = preferences.dateFormat === pattern;
-            return (
+          <Spacer y="md" />
+
+          {/* 4. Number Format Style */}
+          <View style={styles.section}>
+            <View style={styles.sectionTitleRow}>
+              <Hash size={13} color={theme.colors.textMuted} />
+              <Text variant="captionMedium" color="muted" style={styles.sectionTitleWithIcon}>
+                NUMBERING SYSTEM
+              </Text>
+            </View>
+            <Spacer y="xs" />
+            <View style={styles.gridRow}>
               <TouchableOpacity
-                key={pattern}
                 style={[
                   styles.optionButton,
                   {
-                    backgroundColor: isSelected
-                      ? isDark
-                        ? '#1E3A8A'
-                        : '#EFF6FF'
-                      : isDark
-                      ? '#1E293B'
-                      : '#F8FAFC',
-                    borderColor: isSelected ? theme.colors.primary : theme.colors.border,
+                    backgroundColor:
+                      preferences.numberFormat === 'indian'
+                        ? theme.colors.primarySubtle
+                        : theme.colors.surfaceSubtle,
+                    borderColor:
+                      preferences.numberFormat === 'indian'
+                        ? theme.colors.primary
+                        : theme.colors.border,
                   },
                 ]}
-                onPress={() => onUpdatePreferences({ dateFormat: pattern })}
+                onPress={() => onUpdatePreferences({ numberFormat: 'indian' })}
                 activeOpacity={0.7}
               >
                 <Text
-                  style={[
-                    styles.optionTitle,
-                    { color: isSelected ? theme.colors.primary : theme.colors.textPrimary },
-                  ]}
+                  variant="captionMedium"
+                  weight={preferences.numberFormat === 'indian' ? '700' : '500'}
+                  color={preferences.numberFormat === 'indian' ? 'brand' : 'primary'}
                 >
-                  {pattern}
+                  Indian (Lakhs / Crores)
                 </Text>
-                <Text style={[styles.optionPreview, { color: theme.colors.textSecondary }]}>
-                  {formatRegionalDate(sampleDate, pattern)}
+                <Text variant="caption" color="secondary" style={styles.optionPreview}>
+                  {formatRegionalCurrency(sampleAmountMinor, preferences.baseCurrency, {
+                    numberFormat: 'indian',
+                  })}
                 </Text>
               </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
 
-      {/* 4. Number Format Style (Indian Lakhs vs Standard) */}
-      <View style={styles.section}>
-        <View style={styles.sectionTitleRow}>
-          <Hash size={14} color={theme.colors.textSecondary} />
-          <Text style={[styles.sectionLabel, { color: theme.colors.textSecondary, marginLeft: 4 }]}>
-            Numbering Style
-          </Text>
-        </View>
-        <View style={styles.gridRow}>
+              <TouchableOpacity
+                style={[
+                  styles.optionButton,
+                  {
+                    backgroundColor:
+                      preferences.numberFormat === 'standard'
+                        ? theme.colors.primarySubtle
+                        : theme.colors.surfaceSubtle,
+                    borderColor:
+                      preferences.numberFormat === 'standard'
+                        ? theme.colors.primary
+                        : theme.colors.border,
+                  },
+                ]}
+                onPress={() => onUpdatePreferences({ numberFormat: 'standard' })}
+                activeOpacity={0.7}
+              >
+                <Text
+                  variant="captionMedium"
+                  weight={preferences.numberFormat === 'standard' ? '700' : '500'}
+                  color={preferences.numberFormat === 'standard' ? 'brand' : 'primary'}
+                >
+                  Standard (Millions)
+                </Text>
+                <Text variant="caption" color="secondary" style={styles.optionPreview}>
+                  {formatRegionalCurrency(sampleAmountMinor, preferences.baseCurrency, {
+                    numberFormat: 'standard',
+                  })}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <Spacer y="md" />
+
+          {/* Quick Collapse Action */}
           <TouchableOpacity
-            style={[
-              styles.optionButton,
-              {
-                backgroundColor:
-                  preferences.numberFormat === 'indian'
-                    ? isDark
-                      ? '#1E3A8A'
-                      : '#EFF6FF'
-                    : isDark
-                    ? '#1E293B'
-                    : '#F8FAFC',
-                borderColor:
-                  preferences.numberFormat === 'indian' ? theme.colors.primary : theme.colors.border,
-              },
-            ]}
-            onPress={() => onUpdatePreferences({ numberFormat: 'indian' })}
+            style={[styles.collapseBtn, { borderColor: theme.colors.border }]}
+            onPress={() => setIsExpanded(false)}
             activeOpacity={0.7}
           >
-            <Text
-              style={[
-                styles.optionTitle,
-                {
-                  color:
-                    preferences.numberFormat === 'indian'
-                      ? theme.colors.primary
-                      : theme.colors.textPrimary,
-                },
-              ]}
-            >
-              Indian (Lakhs / Crores)
+            <Text variant="captionMedium" weight="600" color="secondary">
+              Collapse Options
             </Text>
-            <Text style={[styles.optionPreview, { color: theme.colors.textSecondary }]}>
-              {formatRegionalCurrency(sampleAmountMinor, preferences.baseCurrency, {
-                numberFormat: 'indian',
-              })}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.optionButton,
-              {
-                backgroundColor:
-                  preferences.numberFormat === 'standard'
-                    ? isDark
-                      ? '#1E3A8A'
-                      : '#EFF6FF'
-                    : isDark
-                    ? '#1E293B'
-                    : '#F8FAFC',
-                borderColor:
-                  preferences.numberFormat === 'standard' ? theme.colors.primary : theme.colors.border,
-              },
-            ]}
-            onPress={() => onUpdatePreferences({ numberFormat: 'standard' })}
-            activeOpacity={0.7}
-          >
-            <Text
-              style={[
-                styles.optionTitle,
-                {
-                  color:
-                    preferences.numberFormat === 'standard'
-                      ? theme.colors.primary
-                      : theme.colors.textPrimary,
-                },
-              ]}
-            >
-              Standard (Thousands / Millions)
-            </Text>
-            <Text style={[styles.optionPreview, { color: theme.colors.textSecondary }]}>
-              {formatRegionalCurrency(sampleAmountMinor, preferences.baseCurrency, {
-                numberFormat: 'standard',
-              })}
-            </Text>
+            <ChevronUp size={14} color={theme.colors.textSecondary} />
           </TouchableOpacity>
         </View>
-      </View>
+      )}
 
-      {/* Currency Modal */}
+      {/* Base Currency Modal */}
       <CurrencySelectorModal
         visible={currencyModalVisible}
         selectedCurrency={preferences.baseCurrency}
@@ -282,70 +360,97 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
 
 const styles = StyleSheet.create({
   cardContainer: {
-    marginVertical: 10,
     borderRadius: 16,
+    overflow: 'hidden',
   },
-  headerRow: {
+  headerButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    justifyContent: 'space-between',
+    padding: 16,
   },
-  iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
+  headerLeft: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginRight: 12,
-  },
-  headerTextContainer: {
+    gap: 12,
     flex: 1,
   },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+  iconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  headerSubtitle: {
+  headerTextCol: {
+    flex: 1,
+  },
+  expandToggleBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+    gap: 4,
+  },
+  expandLabel: {
     fontSize: 12,
-    marginTop: 2,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  summaryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 6,
+  },
+  expandedContent: {
+    padding: 16,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   section: {
-    marginTop: 14,
+    marginTop: 2,
+  },
+  sectionTitle: {
+    letterSpacing: 0.5,
   },
   sectionTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 6,
+    gap: 4,
   },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
+  sectionTitleWithIcon: {
     letterSpacing: 0.5,
-    marginBottom: 6,
   },
   chipsRow: {
     flexDirection: 'row',
     gap: 8,
-    paddingVertical: 4,
+    paddingVertical: 2,
   },
   countryChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
     borderWidth: 1,
-    gap: 6,
+    gap: 8,
   },
-  chipFlag: {
-    fontSize: 16,
-  },
-  chipText: {
-    fontSize: 13,
-  },
-  chipTextBold: {
-    fontWeight: '700',
+  countryCodeBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
   selectorRow: {
     flexDirection: 'row',
@@ -358,29 +463,24 @@ const styles = StyleSheet.create({
   selectorLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     flex: 1,
   },
-  flagIcon: {
-    fontSize: 24,
+  currencySymbolBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  selectorValue: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  selectorHint: {
-    fontSize: 11,
-    marginTop: 2,
-    maxWidth: 220,
+  currencyDetails: {
+    flex: 1,
   },
   changeBadge: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-  },
-  changeText: {
-    fontSize: 12,
-    fontWeight: '600',
+    borderWidth: 1,
   },
   gridRow: {
     flexDirection: 'row',
@@ -389,16 +489,21 @@ const styles = StyleSheet.create({
   optionButton: {
     flex: 1,
     padding: 10,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     alignItems: 'center',
   },
-  optionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
   optionPreview: {
-    fontSize: 11,
     marginTop: 3,
+  },
+  collapseBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 6,
+    marginTop: 4,
   },
 });

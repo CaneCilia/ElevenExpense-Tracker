@@ -128,7 +128,9 @@ export const ExchangeRateModal: React.FC<ExchangeRateModalProps> = ({
                       ]}
                     >
                       <View style={styles.currInfo}>
-                        <Text style={styles.flag}>{meta.flag}</Text>
+                        <View style={[styles.symbolBadge, { backgroundColor: isDark ? '#334155' : '#E2E8F0' }]}>
+                          <Text style={[styles.symbolBadgeText, { color: theme.colors.textPrimary }]}>{meta.symbol}</Text>
+                        </View>
                         <View>
                           <Text style={[styles.currName, { color: theme.colors.textPrimary }]}>
                             1 {fc} ({meta.symbol})
@@ -239,8 +241,16 @@ const styles = StyleSheet.create({
     gap: 10,
     flex: 1,
   },
-  flag: {
-    fontSize: 22,
+  symbolBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  symbolBadgeText: {
+    fontSize: 14,
+    fontWeight: '700',
   },
   currName: {
     fontSize: 15,
