@@ -224,14 +224,14 @@ export const HomeScreen: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: isDark ? '#1E293B' : '#EEF2FF' }]}
-            onPress={() => navigation.navigate('MainTabs', { screen: 'Planner' })}
+            style={[styles.actionBtn, { backgroundColor: isDark ? '#2D1F3D' : '#F5F3FF' }]}
+            onPress={() => navigation.navigate('Subscriptions')}
             activeOpacity={0.8}
           >
-            <ShoppingBag size={22} color={theme.colors.primary} />
+            <Repeat size={22} color={isDark ? '#C084FC' : '#7C3AED'} />
             <Spacer y="xs" />
-            <Text variant="captionMedium" color="brand" weight="600">
-              Planner
+            <Text variant="captionMedium" style={{ color: isDark ? '#C084FC' : '#7C3AED' }} weight="600">
+              Recurring
             </Text>
           </TouchableOpacity>
 
@@ -248,32 +248,7 @@ export const HomeScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
 
-        <Spacer y="md" />
-
-        {/* Subscriptions & Recurring Banner */}
-        <TouchableOpacity
-          style={[
-            styles.subscriptionBanner,
-            { backgroundColor: isDark ? '#2D1F3D' : '#F5F3FF', borderColor: isDark ? '#5B21B6' : '#DDD6FE' },
-          ]}
-          onPress={() => navigation.navigate('Subscriptions')}
-          activeOpacity={0.8}
-        >
-          <View style={styles.todayLeft}>
-            <Repeat size={18} color={isDark ? '#C084FC' : '#7C3AED'} />
-            <Text variant="captionMedium" weight="600" style={{ color: isDark ? '#E9D5FF' : '#6D28D9' }}>
-              Subscriptions & Recurring
-            </Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Text variant="caption" weight="600" style={{ color: isDark ? '#C084FC' : '#7C3AED' }}>
-              Manage
-            </Text>
-            <ArrowRight size={14} color={isDark ? '#C084FC' : '#7C3AED'} />
-          </View>
-        </TouchableOpacity>
-
-        {/* Urgent Recurring Reminders */}
+        {/* Urgent Recurring Reminders (Only displays when items are due or overdue) */}
         <RecurringReminderBanner
           reminders={recurringReminders}
           currencyCode={preferences.baseCurrency}
