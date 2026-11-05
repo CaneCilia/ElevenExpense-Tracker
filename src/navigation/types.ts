@@ -33,6 +33,7 @@ export type RootStackParamList = {
   ConvertWishlist: {
     itemId: string;
   };
+  OnlinePurchases: undefined;
 };
 
 declare global {

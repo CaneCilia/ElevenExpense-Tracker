@@ -29,6 +29,7 @@ import {
   Moon,
   ShoppingBag,
   Repeat,
+  Globe,
 } from 'lucide-react-native';
 import { SupportedCurrency } from '@/types';
 
@@ -224,6 +225,18 @@ export const HomeScreen: React.FC = () => {
             <Spacer y="xs" />
             <Text variant="captionMedium" color="brand" weight="600">
               Planner
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: isDark ? '#14253D' : '#E0F2FE' }]}
+            onPress={() => navigation.navigate('OnlinePurchases')}
+            activeOpacity={0.8}
+          >
+            <Globe size={22} color="#0284C7" />
+            <Spacer y="xs" />
+            <Text variant="captionMedium" style={{ color: '#0284C7' }} weight="600">
+              Online
             </Text>
           </TouchableOpacity>
         </View>
