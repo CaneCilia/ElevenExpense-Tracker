@@ -172,3 +172,9 @@ export const SCHEMA_V4_MULTI_CURRENCY = `
     updated_at TEXT NOT NULL
   );
 `;
+
+export const SCHEMA_V5_PAYMENT_TRACKING = `
+  CREATE INDEX IF NOT EXISTS idx_transactions_merchant ON transactions (merchant);
+  CREATE INDEX IF NOT EXISTS idx_transactions_is_online ON transactions (is_online);
+`;
+
