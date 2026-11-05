@@ -147,13 +147,13 @@ Analyzes transactions looking for:
 
 ## 5. Phase 6 Implementation Checklist
 
-- [ ] **Step 1: Architecture Specification** (`Docs/phase6.md`)
-- [ ] **Step 2: Domain Types & Config Constants** (`src/types/recurring.ts`, `src/types/index.ts`)
-- [ ] **Step 3: Database Migration V7** (`src/db/schema.ts`, `src/db/migrations.ts`)
-- [ ] **Step 4: Recurring Repository** (`src/db/repositories/recurringRepository.ts`)
-- [ ] **Step 5: Recurring Calculations, Projection, Detection & Unit Tests** (`src/utils/recurringCalculations.ts`, `test/recurring_subscriptions.test.ts`)
-- [ ] **Step 6: Zustand Recurring Store** (`src/stores/recurringStore.ts`)
-- [ ] **Step 7: UI Components for Subscriptions** (`src/components/recurring/...`)
-- [ ] **Step 8: SubscriptionsScreen & AddRecurringModal** (`src/screens/SubscriptionsScreen.tsx`, `src/screens/AddRecurringModal.tsx`)
-- [ ] **Step 9: Navigation & HomeScreen Reminder Integration** (`src/navigation/RootNavigator.tsx`, `src/screens/HomeScreen.tsx`)
-- [ ] **Step 10: Docs & Roadmap Completion**
+- [x] **Step 1: Architecture Specification** (`Docs/phase6.md`)
+- [x] **Step 2: Domain Types & Config Constants** (`src/types/recurring.ts`, `src/types/index.ts`)
+- [x] **Step 3: Database Migration V7** (`src/db/schema.ts`, `src/db/migrations.ts`)
+- [x] **Step 4: Recurring Repository** (`src/db/repositories/recurringRepository.ts`)
+- [x] **Step 5: Recurring Calculations, Projection, Detection & Unit Tests** (`src/utils/recurringCalculations.ts`, `test/recurring_subscriptions.test.ts`)
+- [x] **Step 6: Zustand Recurring Store** (`src/stores/recurringStore.ts`)
+- [x] **Step 7: UI Components for Subscriptions** (`src/components/recurring/...`)
+- [x] **Step 8: SubscriptionsScreen & AddRecurringModal** (`src/screens/SubscriptionsScreen.tsx`, `src/screens/AddRecurringModal.tsx`)
+- [x] **Step 9: Navigation & HomeScreen Reminder Integration** (`src/navigation/RootNavigator.tsx`, `src/screens/HomeScreen.tsx`)
+- [x] **Step 10: Docs & Roadmap Completion**
