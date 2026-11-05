@@ -6,4 +6,5 @@ export * from './purchaseListRepository';
 export * from './wishlistRepository';
 export * from './currencyRepository';
 export * from './paymentMethodRepository';
+export * from './recurringRepository';
 
