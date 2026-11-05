@@ -16,9 +16,12 @@ import {
   useAccountStore,
   useCategoryStore,
   useTransactionStore,
+  useBudgetStore,
+  useSettingsStore,
 } from '@/stores';
 import { ExpenseGenerationMode, CompletePurchaseItemPrice } from '@/types';
 import { formatCurrency, toMinorUnits, toMajorUnits, validatePurchaseConversion } from '@/utils';
+import { PurchaseBudgetPreviewCard } from '@/components/budget';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -47,7 +50,10 @@ export const CompletePurchaseScreen: React.FC = () => {
 
   const { activeList, currentItems, selectList, completePurchase } = usePurchaseStore();
   const { accounts, paymentMethods, fetchAccountsAndMethods } = useAccountStore();
-  const { fetchTransactions } = useTransactionStore();
+  const { categories, fetchCategories } = useCategoryStore();
+  const { transactions, fetchTransactions } = useTransactionStore();
+  const { evaluatePurchaseImpact, fetchBudgets } = useBudgetStore();
+  const { preferences, loadSettings } = useSettingsStore();
 
   const [mode, setMode] = useState<ExpenseGenerationMode>('single');
   const [selectedAccountId, setSelectedAccountId] = useState<string>('');
@@ -61,6 +67,10 @@ export const CompletePurchaseScreen: React.FC = () => {
     if (listId) {
       selectList(listId);
       fetchAccountsAndMethods();
+      fetchCategories();
+      fetchBudgets();
+      fetchTransactions();
+      loadSettings();
     }
   }, [listId]);
 
@@ -127,6 +137,17 @@ export const CompletePurchaseScreen: React.FC = () => {
   const includedCount = useMemo(() => {
     return itemInputs.filter((i) => i.isIncluded).length;
   }, [itemInputs]);
+
+  // Post-shopping category budget evaluation
+  const listCategory = categories.find((c) => c.id === activeList?.categoryId);
+  const budgetImpact = useMemo(() => {
+    return evaluatePurchaseImpact(
+      activeList?.categoryId,
+      calculatedTotalMinor,
+      transactions,
+      listCategory?.name || 'Category'
+    );
+  }, [activeList?.categoryId, calculatedTotalMinor, transactions, listCategory]);
 
   const handleConfirmPurchase = async () => {
     if (!activeList) return;
@@ -430,6 +451,16 @@ export const CompletePurchaseScreen: React.FC = () => {
         </Card>
 
         <Spacer size="lg" />
+
+        {/* Category Budget Post-Shopping Impact */}
+        <PurchaseBudgetPreviewCard
+          impact={budgetImpact}
+          currencyCode={preferences.baseCurrency}
+          isPostShopping
+          actualTotalMinor={calculatedTotalMinor}
+        />
+
+        <Spacer size="md" />
 
         {/* Total Summary Banner */}
         <Card variant="elevated" style={styles.totalCard}>

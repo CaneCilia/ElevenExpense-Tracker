@@ -14,8 +14,9 @@ import { RootStackParamList } from '@/navigation/types';
 import { Screen, Text, Button, Input, Card, Spacer, Badge } from '@/components/ui';
 import { PurchaseItemRow } from '@/components/purchase';
 import { useTheme } from '@/theme';
-import { usePurchaseStore, useCategoryStore } from '@/stores';
+import { usePurchaseStore, useCategoryStore, useBudgetStore, useTransactionStore, useSettingsStore } from '@/stores';
 import { PurchaseListItem, PurchasePriority } from '@/types';
+import { PurchaseBudgetPreviewCard } from '@/components/budget';
 import {
   formatCurrency,
   toMinorUnits,
@@ -57,6 +58,9 @@ export const PurchaseListDetailScreen: React.FC = () => {
     duplicateList,
   } = usePurchaseStore();
   const { categories, fetchCategories } = useCategoryStore();
+  const { evaluatePurchaseImpact, fetchBudgets } = useBudgetStore();
+  const { transactions, fetchTransactions } = useTransactionStore();
+  const { preferences, loadSettings } = useSettingsStore();
 
   const [filterState, setFilterState] = useState<ItemFilter>('all');
   const [priorityFilter, setPriorityFilter] = useState<PurchasePriority | undefined>(undefined);
@@ -77,12 +81,21 @@ export const PurchaseListDetailScreen: React.FC = () => {
     if (listId) {
       selectList(listId);
       fetchCategories();
+      fetchBudgets();
+      fetchTransactions();
+      loadSettings();
     }
   }, [listId]);
 
   const handleRefresh = async () => {
     if (listId) {
-      await Promise.all([selectList(listId), fetchCategories()]);
+      await Promise.all([
+        selectList(listId),
+        fetchCategories(),
+        fetchBudgets(),
+        fetchTransactions(),
+        loadSettings(),
+      ]);
     }
   };
 
@@ -92,6 +105,17 @@ export const PurchaseListDetailScreen: React.FC = () => {
   const stats = useMemo(() => {
     return calculateListStats(currentItems, activeList?.budgetMinor || 0, isCompletedList);
   }, [currentItems, activeList, isCompletedList]);
+
+  // Pre-shopping category budget evaluation
+  const listCategory = categories.find((c) => c.id === activeList?.categoryId);
+  const budgetImpact = useMemo(() => {
+    return evaluatePurchaseImpact(
+      activeList?.categoryId,
+      stats.estimatedTotalMinor,
+      transactions,
+      listCategory?.name || 'Category'
+    );
+  }, [activeList?.categoryId, stats.estimatedTotalMinor, transactions, listCategory]);
 
   // Filtered Items
   const displayedItems = useMemo(() => {
@@ -380,6 +404,16 @@ export const PurchaseListDetailScreen: React.FC = () => {
             </View>
           )}
         </Card>
+
+        {/* Pre-Shopping Category Budget Impact Preview */}
+        {!isCompletedList && (
+          <View style={{ marginBottom: 12 }}>
+            <PurchaseBudgetPreviewCard
+              impact={budgetImpact}
+              currencyCode={preferences.baseCurrency}
+            />
+          </View>
+        )}
 
         {/* Filters and Add Item Bar */}
         <View style={styles.filterBar}>
