@@ -5,4 +5,5 @@ export * from './budgetStore';
 export * from './purchaseStore';
 export * from './wishlistStore';
 export * from './settingsStore';
+export * from './recurringStore';
 
