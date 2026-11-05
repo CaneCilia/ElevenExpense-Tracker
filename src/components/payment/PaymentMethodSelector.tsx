@@ -54,13 +54,23 @@ export const PaymentMethodSelector: React.FC<Props> = ({
     }
   };
 
+  const uniqueMethods = React.useMemo(() => {
+    const seen = new Set<string>();
+    return methods.filter((m) => {
+      const key = m.name.toLowerCase().trim();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [methods]);
+
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.scrollList}
     >
-      {methods.map((pm) => {
+      {uniqueMethods.map((pm) => {
         const isSelected = pm.id === selectedMethodId;
         const isMismatched = isOnlineTransaction && !pm.isOnlineSupported;
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   StyleSheet,
@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@/navigation/types';
-import { Screen, Text, Button, Input, Spacer, Divider } from '@/components/ui';
+import { Screen, Text, Button, Input, Spacer, Divider, Card } from '@/components/ui';
 import { KeypadCalculator } from '@/components/calculator';
 import { CategoryIcon } from '@/components/common';
 import { useTheme } from '@/theme';
@@ -30,10 +30,11 @@ import {
   CreditCard,
   Check,
   ChevronDown,
+  ChevronUp,
   Repeat,
   Globe,
   Store,
-  Hash,
+  SlidersHorizontal,
 } from 'lucide-react-native';
 import { CurrencySelectorModal } from '@/components/currency';
 import { PaymentMethodSelector, DuplicateReviewModal } from '@/components/payment';
@@ -65,6 +66,9 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
   const [note, setNote] = useState<string>('');
   const [occurredAt, setOccurredAt] = useState<string>(new Date().toISOString());
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Collapsible dropdown for optional payment, account, and note details
+  const [isOptionsExpanded, setIsOptionsExpanded] = useState<boolean>(false);
 
   // Duplicate review modal state
   const [duplicateModalVisible, setDuplicateModalVisible] = useState(false);
@@ -119,6 +123,11 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
         setReferenceNumber(existing.referenceNumber || '');
         setNote(existing.note || '');
         setOccurredAt(existing.occurredAt);
+
+        // Auto-expand optional section if transaction already has note or reference
+        if (existing.referenceNumber || existing.note) {
+          setIsOptionsExpanded(true);
+        }
       }
     }
   }, [transactionId, transactions]);
@@ -137,7 +146,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
     setMerchant(text);
     if (!text.trim()) return;
 
-    // Auto-classification
+    // Auto-classification based on transaction name
     const suggestion = classifyMerchant(text);
     if (suggestion.categoryId) {
       const matched = categories.find((c) => c.id === suggestion.categoryId);
@@ -152,6 +161,37 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
 
   const filteredCategories = categories.filter(
     (c) => c.transactionType === type || c.transactionType === 'both'
+  );
+
+  // Deduplicate accounts and payment methods defensively to prevent duplicates
+  const uniqueAccounts = useMemo(() => {
+    const seen = new Set<string>();
+    return accounts.filter((a) => {
+      const key = a.name.toLowerCase().trim();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [accounts]);
+
+  const uniquePaymentMethods = useMemo(() => {
+    const seen = new Set<string>();
+    return paymentMethods.filter((p) => {
+      const key = p.name.toLowerCase().trim();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [paymentMethods]);
+
+  const selectedAccount = useMemo(
+    () => uniqueAccounts.find((a) => a.id === selectedAccountId) || accounts[0],
+    [uniqueAccounts, accounts, selectedAccountId]
+  );
+
+  const selectedMethod = useMemo(
+    () => uniquePaymentMethods.find((p) => p.id === selectedPaymentMethodId) || paymentMethods[0],
+    [uniquePaymentMethods, paymentMethods, selectedPaymentMethodId]
   );
 
   const inputMinor = parseCurrencyInput(amountStr);
@@ -170,8 +210,8 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
         originalCurrency: isForeign ? selectedCurrency : undefined,
         exchangeRate: isForeign ? currentRate : undefined,
         categoryId: selectedCategoryId,
-        accountId: selectedAccountId,
-        paymentMethodId: selectedPaymentMethodId,
+        accountId: selectedAccountId || (uniqueAccounts[0]?.id ?? 'acc_cash'),
+        paymentMethodId: selectedPaymentMethodId || (uniquePaymentMethods[0]?.id ?? 'pm_cash'),
         occurredAt,
         merchant: merchant.trim() || undefined,
         isOnline,
@@ -201,10 +241,6 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
       Alert.alert('Select Category', 'Please select a category for this transaction.');
       return;
     }
-    if (!selectedAccountId) {
-      Alert.alert('Select Account', 'Please select an account.');
-      return;
-    }
 
     // Duplicate transaction check
     const duplicates = checkDuplicates({
@@ -228,37 +264,40 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
   const currencyMeta = CURRENCIES[selectedCurrency] || CURRENCIES.INR;
 
   return (
-    <Screen padding="none" scrollable>
-      {/* Top Header & Type Toggle */}
+    <Screen padding="none" style={styles.screenContainer}>
+      {/* Top Header */}
       <View style={[styles.header, { backgroundColor: theme.colors.surface }]}>
         <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.closeBtn}>
-            <ArrowLeft size={24} color={theme.colors.textPrimary} />
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.closeBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <ArrowLeft size={22} color={theme.colors.textPrimary} />
           </TouchableOpacity>
-          <Text variant="h3" weight="600">
-            {transactionId ? 'Edit Transaction' : 'New Transaction'}
+          <Text variant="h3" weight="700">
+            {transactionId ? 'Edit Transaction' : type === 'expense' ? 'New Expense' : 'New Income'}
           </Text>
-          <Button
-            title="Save"
-            size="sm"
-            loading={isSubmitting}
+          <TouchableOpacity
             onPress={handleSave}
-            variant="primary"
-          />
+            disabled={isSubmitting}
+            style={[styles.headerQuickSave, { backgroundColor: theme.colors.surfaceSubtle }]}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Check size={18} color={theme.colors.primary} />
+          </TouchableOpacity>
         </View>
 
         <Spacer y="sm" />
 
         {/* Expense / Income Segment Switch */}
-        <View style={[styles.typeSwitch, { backgroundColor: theme.colors.surfaceSubtle }]}>
+        <View style={[styles.typeSwitch, { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border }]}>
           <TouchableOpacity
             style={[
               styles.typeTab,
               type === 'expense' && { backgroundColor: theme.colors.expense },
             ]}
             onPress={() => handleTypeChange('expense')}
+            activeOpacity={0.8}
           >
             <Text
+              variant="captionMedium"
               weight="600"
               color={type === 'expense' ? 'inverse' : 'secondary'}
             >
@@ -271,8 +310,10 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
               type === 'income' && { backgroundColor: theme.colors.income },
             ]}
             onPress={() => handleTypeChange('income')}
+            activeOpacity={0.8}
           >
             <Text
+              variant="captionMedium"
               weight="600"
               color={type === 'income' ? 'inverse' : 'secondary'}
             >
@@ -281,7 +322,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
           </TouchableOpacity>
         </View>
 
-        {/* Primary Amount Display with Currency Badge */}
+        {/* Primary Amount Display with Currency Pill */}
         <View style={styles.amountContainer}>
           <View style={styles.amountLabelRow}>
             <Text variant="captionMedium" color="muted">
@@ -297,8 +338,9 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
                   borderColor: theme.colors.border,
                 },
               ]}
+              activeOpacity={0.7}
             >
-              <Text variant="captionMedium" weight="700">
+              <Text variant="captionMedium" weight="700" color="brand">
                 {currencyMeta.symbol}
               </Text>
               <Text variant="captionMedium" weight="600">
@@ -337,8 +379,8 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
                 },
               ]}
             >
-              <Repeat size={14} color={theme.colors.textSecondary} style={{ marginRight: 6 }} />
-              <Text variant="captionMedium" color="secondary">
+              <Repeat size={13} color={theme.colors.textSecondary} style={{ marginRight: 6 }} />
+              <Text variant="caption" color="secondary">
                 {formatConversionTrail(
                   convertedBaseMinor,
                   preferences.baseCurrency,
@@ -353,10 +395,15 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
         </View>
       </View>
 
-      <View style={styles.formContent}>
+      <ScrollView
+        style={styles.scrollContainer}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Category Selector Chips */}
         <View style={styles.sectionHeader}>
-          <Tag size={16} color={theme.colors.textSecondary} />
+          <Tag size={15} color={theme.colors.textSecondary} />
           <Text variant="subtitle" weight="600">
             Category
           </Text>
@@ -381,6 +428,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
                     borderColor: isSelected ? cat.colorKey : theme.colors.border,
                   },
                 ]}
+                activeOpacity={0.7}
               >
                 <View
                   style={[
@@ -390,7 +438,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
                 >
                   <CategoryIcon
                     iconKey={cat.iconKey}
-                    size={14}
+                    size={13}
                     color={isSelected ? '#ffffff' : cat.colorKey}
                   />
                 </View>
@@ -408,128 +456,12 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
 
         <Spacer y="md" />
 
-        {/* Merchant Name Input with Auto-Classification */}
+        {/* Name Input (formerly Merchant Name) */}
         <Input
-          label="Merchant Name (e.g. Amazon, Tesco, Swiggy)"
-          placeholder="Enter merchant or store name"
+          label="Name"
+          placeholder="What was this for? (e.g. Groceries, Coffee, Swiggy)"
           value={merchant}
           onChangeText={handleMerchantChange}
-          clearable
-        />
-
-        <Spacer y="sm" />
-
-        {/* Channel Indicator: Online vs In-Store Toggle */}
-        <View style={styles.channelRow}>
-          <TouchableOpacity
-            style={[
-              styles.channelPill,
-              !isOnline && { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
-              isOnline && { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
-            ]}
-            onPress={() => setIsOnline(false)}
-          >
-            <Store size={15} color={!isOnline ? '#ffffff' : theme.colors.textSecondary} />
-            <Text
-              variant="captionMedium"
-              weight="600"
-              color={!isOnline ? 'inverse' : 'secondary'}
-            >
-              In-Store / Offline
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.channelPill,
-              isOnline && { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
-              !isOnline && { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
-            ]}
-            onPress={() => setIsOnline(true)}
-          >
-            <Globe size={15} color={isOnline ? '#ffffff' : theme.colors.textSecondary} />
-            <Text
-              variant="captionMedium"
-              weight="600"
-              color={isOnline ? 'inverse' : 'secondary'}
-            >
-              Online Purchase
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <Spacer y="md" />
-
-        {/* Account Selector */}
-        <View style={styles.sectionHeader}>
-          <CreditCard size={16} color={theme.colors.textSecondary} />
-          <Text variant="subtitle" weight="600">
-            Account & Payment Method
-          </Text>
-        </View>
-        <Spacer y="xs" />
-
-        {/* Account Chips */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsScroll}
-        >
-          {accounts.map((acc) => {
-            const isSelected = acc.id === selectedAccountId;
-            return (
-              <TouchableOpacity
-                key={acc.id}
-                onPress={() => setSelectedAccountId(acc.id)}
-                style={[
-                  styles.methodChip,
-                  {
-                    backgroundColor: isSelected ? theme.colors.primary + '18' : theme.colors.surfaceSubtle,
-                    borderColor: isSelected ? theme.colors.primary : theme.colors.border,
-                  },
-                ]}
-              >
-                {isSelected && <Check size={14} color={theme.colors.primary} style={{ marginRight: 4 }} />}
-                <Text
-                  variant="captionMedium"
-                  color={isSelected ? 'primary' : 'secondary'}
-                  weight={isSelected ? '600' : '400'}
-                >
-                  {acc.name}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-
-        <Spacer y="xs" />
-
-        {/* Regional Payment Methods */}
-        <PaymentMethodSelector
-          methods={paymentMethods}
-          selectedMethodId={selectedPaymentMethodId}
-          onSelectMethod={(id) => setSelectedPaymentMethodId(id)}
-          isOnlineTransaction={isOnline}
-        />
-
-        <Spacer y="md" />
-
-        {/* Reference Number & Note */}
-        <Input
-          label="Payment Reference / UTR (Optional)"
-          placeholder="e.g. UPI Ref, Card Auth Code"
-          value={referenceNumber}
-          onChangeText={setReferenceNumber}
-          clearable
-        />
-
-        <Spacer y="sm" />
-
-        <Input
-          label="Transaction Note (Optional)"
-          placeholder="e.g. Weekly family groceries, office lunch"
-          value={note}
-          onChangeText={setNote}
           clearable
         />
 
@@ -538,7 +470,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
         {/* Built-in Keypad Calculator */}
         <View style={styles.sectionHeader}>
           <Text variant="subtitle" weight="600">
-            Enter Amount ({currencyMeta.symbol})
+            Keypad Calculator ({currencyMeta.symbol})
           </Text>
         </View>
         <Spacer y="xs" />
@@ -550,7 +482,195 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
           }}
         />
 
+        <Spacer y="md" />
+
+        {/* Optional Contents Dropdown / Accordion */}
+        <Card variant="flat" padding="none" style={styles.optionsCard}>
+          <TouchableOpacity
+            style={styles.optionsHeader}
+            onPress={() => setIsOptionsExpanded(!isOptionsExpanded)}
+            activeOpacity={0.7}
+          >
+            <View style={styles.optionsHeaderLeft}>
+              <View style={[styles.optionsIconBox, { backgroundColor: theme.colors.surfaceSubtle }]}>
+                <SlidersHorizontal size={16} color={theme.colors.textPrimary} />
+              </View>
+              <View style={styles.optionsHeaderTextCol}>
+                <Text variant="captionMedium" weight="600">
+                  Payment & Additional Details
+                </Text>
+                <Text variant="caption" color="secondary">
+                  {selectedAccount?.name || 'Account'} · {selectedMethod?.name || 'Method'}
+                </Text>
+              </View>
+            </View>
+
+            <View style={[styles.optionsToggleBadge, { backgroundColor: theme.colors.surfaceSubtle }]}>
+              <Text variant="caption" weight="600" color="secondary">
+                {isOptionsExpanded ? 'Hide' : 'Options'}
+              </Text>
+              {isOptionsExpanded ? (
+                <ChevronUp size={14} color={theme.colors.textSecondary} />
+              ) : (
+                <ChevronDown size={14} color={theme.colors.textSecondary} />
+              )}
+            </View>
+          </TouchableOpacity>
+
+          {isOptionsExpanded && (
+            <View style={[styles.optionsBody, { borderTopColor: theme.colors.border }]}>
+              {/* Account Selector */}
+              <Text variant="captionMedium" color="muted">
+                ACCOUNT
+              </Text>
+              <Spacer y="xs" />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chipsScroll}
+              >
+                {uniqueAccounts.map((acc) => {
+                  const isSelected = acc.id === selectedAccountId;
+                  return (
+                    <TouchableOpacity
+                      key={acc.id}
+                      onPress={() => setSelectedAccountId(acc.id)}
+                      style={[
+                        styles.methodChip,
+                        {
+                          backgroundColor: isSelected ? theme.colors.primarySubtle : theme.colors.surfaceSubtle,
+                          borderColor: isSelected ? theme.colors.primary : theme.colors.border,
+                        },
+                      ]}
+                      activeOpacity={0.7}
+                    >
+                      {isSelected && <Check size={14} color={theme.colors.primary} style={{ marginRight: 4 }} />}
+                      <Text
+                        variant="captionMedium"
+                        color={isSelected ? 'brand' : 'secondary'}
+                        weight={isSelected ? '600' : '400'}
+                      >
+                        {acc.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+
+              <Spacer y="md" />
+
+              {/* Deduplicated Payment Methods */}
+              <Text variant="captionMedium" color="muted">
+                PAYMENT METHOD
+              </Text>
+              <Spacer y="xs" />
+              <PaymentMethodSelector
+                methods={uniquePaymentMethods}
+                selectedMethodId={selectedPaymentMethodId}
+                onSelectMethod={(id) => setSelectedPaymentMethodId(id)}
+                isOnlineTransaction={isOnline}
+              />
+
+              <Spacer y="md" />
+
+              {/* Purchase Channel */}
+              <Text variant="captionMedium" color="muted">
+                PURCHASE CHANNEL
+              </Text>
+              <Spacer y="xs" />
+              <View style={styles.channelRow}>
+                <TouchableOpacity
+                  style={[
+                    styles.channelPill,
+                    !isOnline
+                      ? { backgroundColor: theme.colors.primarySubtle, borderColor: theme.colors.primary }
+                      : { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
+                  ]}
+                  onPress={() => setIsOnline(false)}
+                  activeOpacity={0.7}
+                >
+                  <Store size={15} color={!isOnline ? theme.colors.primary : theme.colors.textSecondary} />
+                  <Text
+                    variant="captionMedium"
+                    weight="600"
+                    color={!isOnline ? 'brand' : 'secondary'}
+                  >
+                    In-Store / Offline
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.channelPill,
+                    isOnline
+                      ? { backgroundColor: theme.colors.primarySubtle, borderColor: theme.colors.primary }
+                      : { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
+                  ]}
+                  onPress={() => setIsOnline(true)}
+                  activeOpacity={0.7}
+                >
+                  <Globe size={15} color={isOnline ? theme.colors.primary : theme.colors.textSecondary} />
+                  <Text
+                    variant="captionMedium"
+                    weight="600"
+                    color={isOnline ? 'brand' : 'secondary'}
+                  >
+                    Online Purchase
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <Spacer y="md" />
+
+              {/* Reference Number & Note */}
+              <Input
+                label="Payment Reference / UTR (Optional)"
+                placeholder="e.g. UPI Ref, Card Auth Code"
+                value={referenceNumber}
+                onChangeText={setReferenceNumber}
+                clearable
+              />
+
+              <Spacer y="sm" />
+
+              <Input
+                label="Transaction Note (Optional)"
+                placeholder="e.g. Weekly family groceries, office lunch"
+                value={note}
+                onChangeText={setNote}
+                clearable
+              />
+            </View>
+          )}
+        </Card>
+
         <Spacer y="xl" />
+      </ScrollView>
+
+      {/* Sticky Convenient Bottom Action Bar */}
+      <View
+        style={[
+          styles.bottomActionBar,
+          {
+            backgroundColor: theme.colors.surface,
+            borderTopColor: theme.colors.border,
+          },
+        ]}
+      >
+        <Button
+          title={
+            transactionId
+              ? 'Update Transaction'
+              : type === 'expense'
+              ? `Record Expense · ${currencyMeta.symbol}${amountStr === '0' ? '0' : amountStr}`
+              : `Record Income · ${currencyMeta.symbol}${amountStr === '0' ? '0' : amountStr}`
+          }
+          size="lg"
+          variant="primary"
+          loading={isSubmitting}
+          onPress={handleSave}
+          leadingIcon={<Check size={20} color="#FFFFFF" />}
+        />
       </View>
 
       {/* Currency Selector Modal */}
@@ -578,10 +698,15 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
 };
 
 const styles = StyleSheet.create({
+  screenContainer: {
+    flex: 1,
+  },
   header: {
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(0,0,0,0.06)',
   },
   headerRow: {
     flexDirection: 'row',
@@ -589,27 +714,35 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   closeBtn: {
-    padding: 4,
+    padding: 6,
+  },
+  headerQuickSave: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   typeSwitch: {
     flexDirection: 'row',
     borderRadius: 12,
+    borderWidth: 1,
     padding: 3,
   },
   typeTab: {
     flex: 1,
-    paddingVertical: 8,
+    paddingVertical: 7,
     alignItems: 'center',
-    borderRadius: 10,
+    borderRadius: 9,
   },
   amountContainer: {
-    paddingVertical: 18,
+    paddingVertical: 14,
     alignItems: 'center',
   },
   amountLabelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
   },
   currencySelectorPill: {
     flexDirection: 'row',
@@ -629,14 +762,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 5,
     borderRadius: 12,
     borderWidth: 1,
-    marginTop: 8,
+    marginTop: 6,
   },
-  formContent: {
+  scrollContainer: {
+    flex: 1,
+  },
+  scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 14,
+    paddingBottom: 32,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -645,23 +782,62 @@ const styles = StyleSheet.create({
   },
   categoryScroll: {
     gap: 8,
-    paddingVertical: 4,
+    paddingVertical: 2,
   },
   categoryPill: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 7,
     borderRadius: 20,
     borderWidth: 1,
     gap: 6,
   },
   catIconWrap: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  optionsCard: {
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  optionsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 14,
+  },
+  optionsHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  optionsIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  optionsHeaderTextCol: {
+    flex: 1,
+  },
+  optionsToggleBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+    gap: 4,
+  },
+  optionsBody: {
+    padding: 14,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   channelRow: {
     flexDirection: 'row',
@@ -679,14 +855,20 @@ const styles = StyleSheet.create({
   },
   chipsScroll: {
     gap: 8,
-    paddingVertical: 4,
+    paddingVertical: 2,
   },
   methodChip: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
+    paddingVertical: 7,
+    borderRadius: 14,
     borderWidth: 1,
+  },
+  bottomActionBar: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 20,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

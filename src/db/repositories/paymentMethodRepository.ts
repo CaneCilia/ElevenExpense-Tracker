@@ -29,12 +29,49 @@ export const paymentMethodRepository = {
     query += ` ORDER BY is_default DESC, name ASC`;
 
     const rows = await db.getAllAsync<any>(query, params);
-    return rows.map((r) => ({
+    const mapped: PaymentMethod[] = rows.map((r) => ({
       ...r,
       isOnlineSupported: Boolean(r.isOnlineSupported),
       isOfflineSupported: Boolean(r.isOfflineSupported),
       isDefault: Boolean(r.isDefault),
     }));
+
+    // Deduplicate: If specific regional method exists, don't duplicate with legacy 'ALL' method having same normalized type or name
+    const normalizeType = (t: string) => {
+      if (t === 'card') return 'debit_card';
+      if (t === 'bank_transfer') return 'net_banking';
+      return t;
+    };
+
+    const seenTypes = new Set<string>();
+    const seenNames = new Set<string>();
+    const deduplicated: PaymentMethod[] = [];
+
+    // First pass: regional methods
+    for (const m of mapped) {
+      if (m.region !== 'ALL') {
+        const normType = normalizeType(m.type);
+        const normName = m.name.toLowerCase().replace(/\s*\(.*?\)/g, '').trim();
+        seenTypes.add(normType);
+        seenNames.add(normName);
+        deduplicated.push(m);
+      }
+    }
+
+    // Second pass: fallback 'ALL' methods only if not already represented
+    for (const m of mapped) {
+      if (m.region === 'ALL') {
+        const normType = normalizeType(m.type);
+        const normName = m.name.toLowerCase().replace(/\s*\(.*?\)/g, '').trim();
+        if (!seenTypes.has(normType) && !seenNames.has(normName)) {
+          seenTypes.add(normType);
+          seenNames.add(normName);
+          deduplicated.push(m);
+        }
+      }
+    }
+
+    return deduplicated.length > 0 ? deduplicated : mapped;
   },
 
   /**
