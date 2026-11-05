@@ -6,6 +6,7 @@ import {
   SCHEMA_V4_MULTI_CURRENCY,
   SCHEMA_V5_PAYMENT_TRACKING,
   SCHEMA_V6_BUDGET_PLANNER,
+  SCHEMA_V7_RECURRING,
 } from './schema';
 import { seedInitialData } from './seed';
 
@@ -183,6 +184,13 @@ const MIGRATIONS: Migration[] = [
       } catch (_) {}
 
       await db.execAsync(SCHEMA_V6_BUDGET_PLANNER);
+    },
+  },
+  {
+    version: 7,
+    up: async (db) => {
+      // Add Phase 6 Recurring Expenses and Subscriptions
+      await db.execAsync(SCHEMA_V7_RECURRING);
     },
   },
 ];

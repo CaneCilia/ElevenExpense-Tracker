@@ -192,4 +192,55 @@ export const SCHEMA_V6_BUDGET_PLANNER = `
   CREATE INDEX IF NOT EXISTS idx_budgets_period ON budgets (period);
 `;
 
+export const SCHEMA_V7_RECURRING = `
+  CREATE TABLE IF NOT EXISTS recurring_expenses (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    amount_minor INTEGER NOT NULL,
+    currency_code TEXT NOT NULL DEFAULT 'INR',
+    category_id TEXT,
+    account_id TEXT,
+    payment_method_id TEXT,
+    frequency TEXT NOT NULL DEFAULT 'monthly',
+    interval_count INTEGER NOT NULL DEFAULT 1,
+    interval_unit TEXT NOT NULL DEFAULT 'month',
+    start_date TEXT NOT NULL,
+    next_due_date TEXT NOT NULL,
+    end_date TEXT,
+    is_subscription INTEGER NOT NULL DEFAULT 0,
+    subscription_tier TEXT,
+    cancellation_url TEXT,
+    reminder_days_before INTEGER NOT NULL DEFAULT 3,
+    auto_record INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'active',
+    last_paid_at TEXT,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL,
+    FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE SET NULL,
+    FOREIGN KEY (payment_method_id) REFERENCES payment_methods (id) ON DELETE SET NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_recurring_status ON recurring_expenses (status);
+  CREATE INDEX IF NOT EXISTS idx_recurring_next_due ON recurring_expenses (next_due_date);
+  CREATE INDEX IF NOT EXISTS idx_recurring_subscription ON recurring_expenses (is_subscription);
+
+  CREATE TABLE IF NOT EXISTS recurring_logs (
+    id TEXT PRIMARY KEY,
+    recurring_id TEXT NOT NULL,
+    transaction_id TEXT,
+    due_date TEXT NOT NULL,
+    recorded_at TEXT NOT NULL,
+    amount_minor INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'confirmed',
+    FOREIGN KEY (recurring_id) REFERENCES recurring_expenses (id) ON DELETE CASCADE,
+    FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE SET NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_recurring_logs_recurring_id ON recurring_logs (recurring_id);
+`;
+
+
 
