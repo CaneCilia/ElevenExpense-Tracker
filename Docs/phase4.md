@@ -124,14 +124,14 @@ export interface DuplicateCandidate {
 
 ## 5. Phase 4 Implementation Checklist
 
-- [ ] **Step 1: Architecture Specification** (`Docs/phase4.md`)
-- [ ] **Step 2: Domain Types & Config Constants** (`src/types/payment.ts`, `src/types/index.ts`)
-- [ ] **Step 3: Database Migration V5** (`src/db/schema.ts`, `src/db/migrations.ts`)
-- [ ] **Step 4: Payment Method & Transaction Repositories** (`src/db/repositories/paymentMethodRepository.ts`, `src/db/repositories/transactionRepository.ts`)
-- [ ] **Step 5: Classification, Duplicate Detection Utilities & Unit Tests** (`src/utils/paymentClassification.ts`, `test/payment_tracking.test.ts`)
-- [ ] **Step 6: Account Store & Transaction Store Enhancements** (`src/stores/accountStore.ts`, `src/stores/transactionStore.ts`)
-- [ ] **Step 7: UI Components for Payment & Online Tracking** (`src/components/payment/...`)
-- [ ] **Step 8: AddTransactionScreen Enhancement** (Merchant input, online toggle, ref number, duplicate alerts)
-- [ ] **Step 9: LedgerScreen & TransactionDetailScreen Enhancements** (Online/offline filtering, merchant & ref display)
-- [ ] **Step 10: Dedicated Online Purchase Tracker Screen** (`src/screens/OnlinePurchasesScreen.tsx`)
-- [ ] **Step 11: Full Verification & Checklist Completion**
+- [x] **Step 1: Architecture Specification** (`Docs/phase4.md`)
+- [x] **Step 2: Domain Types & Config Constants** (`src/types/payment.ts`, `src/types/index.ts`)
+- [x] **Step 3: Database Migration V5** (`src/db/schema.ts`, `src/db/migrations.ts`)
+- [x] **Step 4: Payment Method & Transaction Repositories** (`src/db/repositories/paymentMethodRepository.ts`, `src/db/repositories/transactionRepository.ts`)
+- [x] **Step 5: Classification, Duplicate Detection Utilities & Unit Tests** (`src/utils/paymentClassification.ts`, `test/payment_tracking.test.ts`)
+- [x] **Step 6: Account Store & Transaction Store Enhancements** (`src/stores/accountStore.ts`, `src/stores/transactionStore.ts`)
+- [x] **Step 7: UI Components for Payment & Online Tracking** (`src/components/payment/...`)
+- [x] **Step 8: AddTransactionScreen Enhancement** (Merchant input, online toggle, ref number, duplicate alerts)
+- [x] **Step 9: LedgerScreen & TransactionDetailScreen Enhancements** (Online/offline filtering, merchant & ref display)
+- [x] **Step 10: Dedicated Online Purchase Tracker Screen** (`src/screens/OnlinePurchasesScreen.tsx`)
+- [x] **Step 11: Full Verification & Checklist Completion**
