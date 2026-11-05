@@ -5,4 +5,5 @@ export * from './budgetRepository';
 export * from './purchaseListRepository';
 export * from './wishlistRepository';
 export * from './currencyRepository';
+export * from './paymentMethodRepository';
 

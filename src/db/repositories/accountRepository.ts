@@ -1,13 +1,8 @@
 import { getDatabase } from '../connection';
-import { Account } from '@/types';
+import { Account, PaymentMethod } from '@/types';
+import { paymentMethodRepository } from './paymentMethodRepository';
 
-export interface PaymentMethodItem {
-  id: string;
-  name: string;
-  type: string;
-  iconKey: string;
-  isDefault: boolean;
-}
+export interface PaymentMethodItem extends PaymentMethod {}
 
 export const accountRepository = {
   async getAll(): Promise<Account[]> {
