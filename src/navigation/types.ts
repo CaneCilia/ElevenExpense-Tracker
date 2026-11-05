@@ -3,8 +3,7 @@ import { NavigatorScreenParams } from '@react-navigation/native';
 export type MainTabParamList = {
   Home: undefined;
   Ledger: undefined;
-  Planner: undefined;
-  Budgets: undefined;
+  Planner: { section?: 'budgets' | 'lists' | 'wishlist' } | undefined;
   Reports: undefined;
   Settings: undefined;
 };

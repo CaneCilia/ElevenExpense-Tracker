@@ -1,13 +1,12 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { LayoutDashboard, ReceiptText, ShoppingBag, Target, PieChart, Settings } from 'lucide-react-native';
+import { LayoutDashboard, ReceiptText, ShoppingBag, PieChart, Settings } from 'lucide-react-native';
 import { useTheme } from '@/theme';
 import { MainTabParamList } from './types';
 import {
   HomeScreen,
   LedgerScreen,
   PurchaseListsScreen,
-  BudgetsScreen,
   ReportsScreen,
   SettingsScreen,
 } from '@/screens';
@@ -59,14 +58,6 @@ export const MainTabs: React.FC = () => {
         options={{
           tabBarLabel: 'Planner',
           tabBarIcon: ({ color, size }) => <ShoppingBag color={color} size={size ?? 20} />,
-        }}
-      />
-      <Tab.Screen
-        name="Budgets"
-        component={BudgetsScreen}
-        options={{
-          tabBarLabel: 'Budgets',
-          tabBarIcon: ({ color, size }) => <Target color={color} size={size ?? 20} />,
         }}
       />
       <Tab.Screen
