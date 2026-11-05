@@ -83,9 +83,25 @@ export interface DateGroupedTransactions {
  */
 export function groupTransactionsByDate(
   transactions: Transaction[],
-  formatDateHeaderFn: (iso: string) => string
+  formatDateHeaderFn?: (iso: string) => string
 ): DateGroupedTransactions[] {
   const groupsMap = new Map<string, Transaction[]>();
+  const getHeader =
+    formatDateHeaderFn ||
+    ((iso: string) => {
+      const d = new Date(iso);
+      const now = new Date();
+      if (d.toDateString() === now.toDateString()) return 'Today';
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+      return d.toLocaleDateString('en-US', {
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+    });
 
   // Sort descending by occurredAt
   const sorted = [...transactions].sort(
@@ -121,7 +137,7 @@ export function groupTransactionsByDate(
 
     result.push({
       dateKey,
-      dateHeader: formatDateHeaderFn(firstIso),
+      dateHeader: getHeader(firstIso),
       totalIncomeMinor: totalIncome,
       totalExpenseMinor: totalExpense,
       netMinor: totalIncome - totalExpense,

@@ -125,7 +125,7 @@ export const LedgerScreen: React.FC = () => {
 
   // Group by date
   const groupedData = useMemo(() => {
-    return groupTransactionsByDate(filteredTransactions);
+    return groupTransactionsByDate(filteredTransactions, formatDateHeader);
   }, [filteredTransactions]);
 
   const handleUndo = async () => {
