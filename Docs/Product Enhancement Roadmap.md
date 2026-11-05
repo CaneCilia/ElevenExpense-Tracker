@@ -499,6 +499,7 @@ Thresholds must be configurable.
 
 ## PHASE 6 – Recurring Expenses and Subscription Manager
 
+**Status:** ✅ Completed (Specification: Docs/phase6.md)
 **Objective:** Help users monitor recurring financial commitments.
 
 ### Execution
@@ -539,10 +540,11 @@ Identify potential recurring payments from imported transaction history.
 Require user confirmation before creating recurring expense rules.
 
 ### Deliverables
-- Recurring expense manager.
-- Subscription tracking.
-- Payment calendar.
-- Renewal notifications.
+- [x] Recurring expense manager (src/types/recurring.ts, src/db/repositories/recurringRepository.ts, src/screens/AddRecurringModal.tsx).
+- [x] Subscription tracking (src/components/recurring/SubscriptionCard.tsx, src/screens/SubscriptionsScreen.tsx).
+- [x] Payment calendar (src/components/recurring/UpcomingCalendarCard.tsx, src/utils/recurringCalculations.ts).
+- [x] Renewal notifications (src/components/recurring/RecurringReminderBanner.tsx, src/stores/recurringStore.ts).
+- [x] Recurring pattern detection (src/components/recurring/RecurringDetectionModal.tsx, test/recurring_subscriptions.test.ts).
 
 ### Acceptance criteria
 - Users can create, update and cancel recurring expense rules.
