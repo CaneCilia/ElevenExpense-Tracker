@@ -1,15 +1,18 @@
 import { create } from 'zustand';
-import { Transaction } from '@/types';
+import { Transaction, PaymentAnalytics, DuplicateCandidate } from '@/types';
 import {
   transactionRepository,
   TransactionFilter,
   TransactionSummary,
 } from '@/db/repositories/transactionRepository';
+import { detectDuplicateTransactions, calculatePaymentAnalytics } from '@/utils';
 
 interface TransactionState {
   transactions: Transaction[];
   summary: TransactionSummary;
   filter: TransactionFilter;
+  paymentAnalytics: PaymentAnalytics | null;
+  duplicateCandidates: DuplicateCandidate[];
   isLoading: boolean;
   error: string | null;
   lastDeletedTransaction: Transaction | null;
@@ -17,6 +20,16 @@ interface TransactionState {
   // Actions
   fetchTransactions: (overrideFilter?: TransactionFilter) => Promise<void>;
   fetchSummary: (startDate?: string, endDate?: string) => Promise<void>;
+  fetchPaymentAnalytics: (startDate?: string, endDate?: string) => Promise<void>;
+  checkDuplicates: (candidate: {
+    id?: string;
+    amountMinor: number;
+    occurredAt: string;
+    merchant?: string;
+    referenceNumber?: string;
+    categoryId?: string;
+  }) => DuplicateCandidate[];
+  refreshDuplicateScan: () => void;
   addTransaction: (data: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Transaction>;
   updateTransaction: (id: string, data: Partial<Transaction>) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
@@ -30,6 +43,8 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   transactions: [],
   summary: { totalIncomeMinor: 0, totalExpenseMinor: 0, netMinor: 0 },
   filter: {},
+  paymentAnalytics: null,
+  duplicateCandidates: [],
   isLoading: false,
   error: null,
   lastDeletedTransaction: null,
@@ -41,6 +56,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       const list = await transactionRepository.getTransactions(activeFilter);
       const summary = await transactionRepository.getSummary(activeFilter.startDate, activeFilter.endDate);
       set({ transactions: list, summary, isLoading: false });
+      get().refreshDuplicateScan();
     } catch (err: any) {
       set({ error: err?.message || 'Failed to fetch transactions', isLoading: false });
     }
@@ -53,6 +69,50 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
     } catch (err: any) {
       set({ error: err?.message || 'Failed to fetch summary' });
     }
+  },
+
+  fetchPaymentAnalytics: async (startDate?: string, endDate?: string) => {
+    try {
+      const analytics = await transactionRepository.getPaymentAnalytics(startDate, endDate);
+      set({ paymentAnalytics: analytics });
+    } catch (err: any) {
+      set({ error: err?.message || 'Failed to fetch payment analytics' });
+    }
+  },
+
+  checkDuplicates: (candidate) => {
+    const list = get().transactions;
+    return detectDuplicateTransactions(candidate, list);
+  },
+
+  refreshDuplicateScan: () => {
+    const list = get().transactions;
+    const allCandidates: DuplicateCandidate[] = [];
+    const seenPairs = new Set<string>();
+
+    for (const tx of list) {
+      const duplicates = detectDuplicateTransactions(
+        {
+          id: tx.id,
+          amountMinor: tx.amountMinor,
+          occurredAt: tx.occurredAt,
+          merchant: tx.merchant,
+          referenceNumber: tx.referenceNumber,
+          categoryId: tx.categoryId,
+        },
+        list
+      );
+
+      for (const dup of duplicates) {
+        const key = [dup.candidateId, dup.matchedId].sort().join('_');
+        if (!seenPairs.has(key)) {
+          seenPairs.add(key);
+          allCandidates.push(dup);
+        }
+      }
+    }
+
+    set({ duplicateCandidates: allCandidates });
   },
 
   addTransaction: async (data) => {
