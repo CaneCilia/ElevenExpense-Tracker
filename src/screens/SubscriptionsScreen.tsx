@@ -168,8 +168,9 @@ export const SubscriptionsScreen: React.FC = () => {
             setModalVisible(true);
           }}
           style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
+          activeOpacity={0.8}
         >
-          <Plus size={18} color="#FFFFFF" />
+          <Plus size={18} color={theme.colors.textInverse} strokeWidth={2.2} />
         </TouchableOpacity>
       </View>
 
@@ -267,8 +268,8 @@ export const SubscriptionsScreen: React.FC = () => {
                 <Text
                   variant="caption"
                   weight={isSelected ? '700' : '500'}
+                  color={isSelected ? 'inverse' : 'secondary'}
                   style={{
-                    color: isSelected ? '#FFFFFF' : theme.colors.textSecondary,
                     textTransform: 'capitalize',
                   }}
                 >

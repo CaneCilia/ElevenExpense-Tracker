@@ -10,7 +10,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@/navigation/types';
-import { Screen, Text, Card, Spacer, Divider, Button } from '@/components/ui';
+import { Screen, Text, Card, Spacer, Divider, Button, FAB } from '@/components/ui';
 import { CategoryIcon } from '@/components/common';
 import { useTheme } from '@/theme';
 import {
@@ -158,7 +158,7 @@ export const LedgerScreen: React.FC = () => {
             size="sm"
             variant="primary"
             onPress={() => navigation.navigate('AddTransaction')}
-            leadingIcon={<Plus size={15} color="#FFFFFF" />}
+            leadingIcon={<Plus size={15} color={theme.colors.textInverse} strokeWidth={2.2} />}
           />
         </View>
 
@@ -574,6 +574,14 @@ export const LedgerScreen: React.FC = () => {
         onConfirmProceed={() => setDuplicateModalVisible(false)}
         onCancel={() => setDuplicateModalVisible(false)}
       />
+
+      {/* Floating Add CTA */}
+      <FAB
+        icon={<Plus size={24} color={theme.colors.textInverse} strokeWidth={2.5} />}
+        onPress={() => navigation.navigate('AddTransaction')}
+        accessibilityLabel="Add transaction"
+        style={styles.floatingFab}
+      />
     </Screen>
   );
 };
@@ -753,5 +761,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 8,
+  },
+  floatingFab: {
+    position: 'absolute',
+    bottom: 24,
+    right: 20,
+    zIndex: 20,
   },
 });

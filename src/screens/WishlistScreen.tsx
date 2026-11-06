@@ -210,7 +210,7 @@ export const WishlistScreen: React.FC<WishlistScreenProps> = ({ embedded = false
             title="Add Goal"
             size="sm"
             onPress={handleOpenAddModal}
-            leadingIcon={<Plus size={16} color="#FFFFFF" />}
+            leadingIcon={<Plus size={16} color={theme.colors.textInverse} strokeWidth={2.2} />}
           />
         </View>
 
@@ -266,7 +266,7 @@ export const WishlistScreen: React.FC<WishlistScreenProps> = ({ embedded = false
                     style={[
                       styles.filterChipText,
                       {
-                        color: isSelected ? '#FFFFFF' : theme.colors.textSecondary,
+                        color: isSelected ? theme.colors.textInverse : theme.colors.textSecondary,
                         fontWeight: isSelected ? '700' : '500',
                       },
                     ]}
@@ -439,7 +439,7 @@ export const WishlistScreen: React.FC<WishlistScreenProps> = ({ embedded = false
                         style={{
                           fontSize: 11,
                           fontWeight: '700',
-                          color: isSelected ? '#FFFFFF' : theme.colors.textSecondary,
+                          color: isSelected ? theme.colors.textInverse : theme.colors.textSecondary,
                           textTransform: 'uppercase',
                         }}
                       >

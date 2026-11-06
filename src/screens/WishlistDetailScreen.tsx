@@ -343,7 +343,7 @@ export const WishlistDetailScreen: React.FC = () => {
                 }
                 variant="primary"
                 onPress={handleConvertToExpense}
-                leadingIcon={<CheckCircle2 size={18} color="#FFFFFF" />}
+                leadingIcon={<CheckCircle2 size={18} color={theme.colors.textInverse} />}
               />
             </View>
           )}

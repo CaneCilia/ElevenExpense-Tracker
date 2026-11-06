@@ -194,9 +194,9 @@ export const SubscriptionCard: React.FC<Props> = ({
             style={[styles.payBtn, { backgroundColor: theme.colors.primary }]}
             activeOpacity={0.8}
           >
-            <CheckCircle2 size={15} color="#FFFFFF" />
+            <CheckCircle2 size={15} color={theme.colors.textInverse} strokeWidth={2} />
             <Spacer x="xs" />
-            <Text variant="captionMedium" weight="600" style={{ color: '#FFFFFF' }}>
+            <Text variant="captionMedium" weight="600" color="inverse">
               Mark Paid
             </Text>
           </TouchableOpacity>

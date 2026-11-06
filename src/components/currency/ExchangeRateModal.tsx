@@ -168,7 +168,7 @@ export const ExchangeRateModal: React.FC<ExchangeRateModalProps> = ({
                           onPress={() => handleSave(fc)}
                           disabled={isSaving}
                         >
-                          <Check size={16} color="#FFFFFF" />
+                          <Check size={16} color={theme.colors.textInverse} strokeWidth={2.5} />
                         </TouchableOpacity>
                       </View>
                     </View>

@@ -147,7 +147,7 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
                       <Text
                         variant="caption"
                         weight="700"
-                        style={{ color: isSelected ? '#FFFFFF' : theme.colors.textPrimary }}
+                        style={{ color: isSelected ? theme.colors.textInverse : theme.colors.textPrimary }}
                       >
                         {code}
                       </Text>

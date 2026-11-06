@@ -277,10 +277,11 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
           <TouchableOpacity
             onPress={handleSave}
             disabled={isSubmitting}
-            style={[styles.headerQuickSave, { backgroundColor: theme.colors.surfaceSubtle }]}
+            style={[styles.headerQuickSave, { backgroundColor: theme.colors.primary }]}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            activeOpacity={0.8}
           >
-            <Check size={18} color={theme.colors.primary} />
+            <Check size={18} color={theme.colors.textInverse} strokeWidth={2.5} />
           </TouchableOpacity>
         </View>
 
@@ -669,7 +670,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
           variant="primary"
           loading={isSubmitting}
           onPress={handleSave}
-          leadingIcon={<Check size={20} color="#FFFFFF" />}
+          leadingIcon={<Check size={20} color={theme.colors.textInverse} strokeWidth={2.5} />}
         />
       </View>
 

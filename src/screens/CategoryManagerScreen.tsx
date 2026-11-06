@@ -103,9 +103,10 @@ export const CategoryManagerScreen: React.FC = () => {
           </Text>
           <TouchableOpacity
             onPress={handleOpenAdd}
-            style={[styles.addBtn, { backgroundColor: theme.colors.primarySubtle }]}
+            style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
+            activeOpacity={0.8}
           >
-            <Plus size={18} color={theme.colors.primary} />
+            <Plus size={18} color={theme.colors.textInverse} strokeWidth={2.2} />
           </TouchableOpacity>
         </View>
 

@@ -121,7 +121,11 @@ export const KeypadCalculator: React.FC<KeypadCalculatorProps> = ({
         ]}
       >
         {label ? (
-          label
+          isConfirmKey && React.isValidElement(label)
+            ? React.cloneElement(label as React.ReactElement<{ color?: string }>, {
+                color: theme.colors.textInverse,
+              })
+            : label
         ) : (
           <Text
             variant="h2"
@@ -176,7 +180,7 @@ export const KeypadCalculator: React.FC<KeypadCalculatorProps> = ({
         {renderKey('00')}
         {renderKey('0')}
         {renderKey('.')}
-        {renderKey('DONE', <Check size={26} color="#FFFFFF" />, true, false)}
+        {renderKey('DONE', <Check size={26} color={theme.colors.textInverse} strokeWidth={2.5} />, true, false)}
       </View>
     </View>
   );

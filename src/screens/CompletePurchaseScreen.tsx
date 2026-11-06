@@ -484,7 +484,7 @@ export const CompletePurchaseScreen: React.FC = () => {
             size="lg"
             loading={isSubmitting}
             onPress={handleConfirmPurchase}
-            leadingIcon={<CheckCircle2 size={20} color="#FFFFFF" />}
+            leadingIcon={<CheckCircle2 size={20} color={theme.colors.textInverse} />}
           />
         </Card>
       </ScrollView>

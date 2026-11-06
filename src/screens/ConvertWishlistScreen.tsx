@@ -335,7 +335,7 @@ export const ConvertWishlistScreen: React.FC = () => {
           size="lg"
           loading={isSubmitting}
           onPress={handleConfirmConversion}
-          leadingIcon={<CheckCircle2 size={20} color="#FFFFFF" />}
+          leadingIcon={<CheckCircle2 size={20} color={theme.colors.textInverse} />}
         />
       </ScrollView>
     </Screen>

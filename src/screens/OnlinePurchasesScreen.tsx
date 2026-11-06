@@ -120,8 +120,9 @@ export const OnlinePurchasesScreen: React.FC = () => {
           <TouchableOpacity
             onPress={() => navigation.navigate('AddTransaction')}
             style={[styles.addHeaderBtn, { backgroundColor: theme.colors.primary }]}
+            activeOpacity={0.8}
           >
-            <Plus size={18} color="#FFFFFF" />
+            <Plus size={18} color={theme.colors.textInverse} strokeWidth={2.2} />
           </TouchableOpacity>
         </View>
 

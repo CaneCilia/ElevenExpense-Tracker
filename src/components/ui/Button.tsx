@@ -48,7 +48,7 @@ export const Button: React.FC<ButtonProps> = ({
   onPress,
   ...rest
 }) => {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const isDisabled = disabled || loading;
 
   const getContainerStyle = (): ViewStyle => {
@@ -78,6 +78,8 @@ export const Button: React.FC<ButtonProps> = ({
         break;
       case 'secondary':
         backgroundColor = theme.colors.surfaceSubtle;
+        borderColor = theme.colors.borderSubtle;
+        borderWidth = 1;
         break;
       case 'outline':
         backgroundColor = 'transparent';
@@ -88,10 +90,10 @@ export const Button: React.FC<ButtonProps> = ({
         backgroundColor = 'transparent';
         break;
       case 'danger':
-        backgroundColor = theme.colors.danger;
+        backgroundColor = isDark ? '#DC2626' : theme.colors.danger;
         break;
       case 'income':
-        backgroundColor = theme.colors.income;
+        backgroundColor = isDark ? '#059669' : theme.colors.income;
         break;
     }
 
@@ -113,6 +115,7 @@ export const Button: React.FC<ButtonProps> = ({
   const getTextColor = (): string => {
     switch (variant) {
       case 'primary':
+        return theme.colors.textInverse;
       case 'danger':
       case 'income':
         return '#FFFFFF';
@@ -135,6 +138,16 @@ export const Button: React.FC<ButtonProps> = ({
 
   const textColor = getTextColor();
 
+  const renderIcon = (icon: React.ReactNode) => {
+    if (!React.isValidElement(icon)) return icon;
+    const iconElement = icon as React.ReactElement<{ color?: string }>;
+    const iconColor = iconElement.props?.color;
+    if (!iconColor || iconColor === '#FFFFFF' || iconColor === '#ffffff') {
+      return React.cloneElement(iconElement, { color: textColor });
+    }
+    return icon;
+  };
+
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -149,7 +162,7 @@ export const Button: React.FC<ButtonProps> = ({
         <ActivityIndicator size="small" color={textColor} />
       ) : (
         <View style={styles.contentRow}>
-          {leadingIcon ? <View style={styles.leadingIcon}>{leadingIcon}</View> : null}
+          {leadingIcon ? <View style={styles.leadingIcon}>{renderIcon(leadingIcon)}</View> : null}
           <Text
             variant={getFontSizeVariant()}
             weight="600"
@@ -158,7 +171,7 @@ export const Button: React.FC<ButtonProps> = ({
           >
             {title}
           </Text>
-          {trailingIcon ? <View style={styles.trailingIcon}>{trailingIcon}</View> : null}
+          {trailingIcon ? <View style={styles.trailingIcon}>{renderIcon(trailingIcon)}</View> : null}
         </View>
       )}
     </TouchableOpacity>

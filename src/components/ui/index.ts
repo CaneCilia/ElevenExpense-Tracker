@@ -7,3 +7,4 @@ export * from './IconButton';
 export * from './Divider';
 export * from './Spacer';
 export * from './Screen';
+export * from './FAB';

@@ -247,8 +247,8 @@ export const HomeScreen: React.FC = () => {
             onPress={() => navigation.navigate('AddTransaction', { defaultType: 'expense' })}
             activeOpacity={0.8}
           >
-            <Plus size={16} color="#FFFFFF" />
-            <Text variant="captionMedium" weight="700" style={{ color: '#FFFFFF', marginLeft: 4 }}>
+            <Plus size={16} color={theme.colors.textInverse} strokeWidth={2.5} />
+            <Text variant="captionMedium" weight="700" color="inverse" style={{ marginLeft: 4 }}>
               Add Expense
             </Text>
           </TouchableOpacity>

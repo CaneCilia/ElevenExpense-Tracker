@@ -292,9 +292,7 @@ export const AddRecurringModal: React.FC<Props> = ({
                   <Text
                     variant="caption"
                     weight={frequency === f.key ? '700' : '500'}
-                    style={{
-                      color: frequency === f.key ? '#FFFFFF' : theme.colors.textSecondary,
-                    }}
+                    color={frequency === f.key ? 'inverse' : 'secondary'}
                   >
                     {f.label}
                   </Text>
@@ -339,7 +337,7 @@ export const AddRecurringModal: React.FC<Props> = ({
                     >
                       <Text
                         variant="caption"
-                        style={{ color: intervalUnit === u ? '#FFFFFF' : theme.colors.textSecondary }}
+                        color={intervalUnit === u ? 'inverse' : 'secondary'}
                       >
                         {u}s
                       </Text>
@@ -458,7 +456,7 @@ export const AddRecurringModal: React.FC<Props> = ({
                   >
                     <Text
                       variant="caption"
-                      style={{ color: categoryId === cat.id ? '#FFFFFF' : theme.colors.textSecondary }}
+                      color={categoryId === cat.id ? 'inverse' : 'secondary'}
                     >
                       {cat.name}
                     </Text>

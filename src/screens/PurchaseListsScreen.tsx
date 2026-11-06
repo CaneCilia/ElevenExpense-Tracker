@@ -234,7 +234,7 @@ export const PurchaseListsScreen: React.FC = () => {
               title="New List"
               size="sm"
               onPress={() => setIsCreateModalOpen(true)}
-              leadingIcon={<Plus size={16} color="#FFFFFF" />}
+              leadingIcon={<Plus size={16} color={theme.colors.textInverse} strokeWidth={2.2} />}
             />
           </View>
 
@@ -292,9 +292,7 @@ export const PurchaseListsScreen: React.FC = () => {
                     <Text
                       variant="captionMedium"
                       weight={isSelected ? '600' : '500'}
-                      style={{
-                        color: isSelected ? '#FFFFFF' : theme.colors.textSecondary,
-                      }}
+                      color={isSelected ? 'inverse' : 'secondary'}
                     >
                       {filter.charAt(0).toUpperCase() + filter.slice(1)}
                     </Text>

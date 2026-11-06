@@ -99,7 +99,7 @@ export const CurrencySelectorModal: React.FC<CurrencySelectorModalProps> = ({
 
                       {isSelected && (
                         <View style={[styles.checkContainer, { backgroundColor: theme.colors.primary }]}>
-                          <Check size={16} color="#FFFFFF" />
+                          <Check size={16} color={theme.colors.textInverse} strokeWidth={2.5} />
                         </View>
                       )}
                     </TouchableOpacity>

@@ -397,7 +397,7 @@ export const PurchaseListDetailScreen: React.FC = () => {
                 title="Complete Purchase & Record Expense"
                 variant="primary"
                 onPress={handleCompletePurchaseWorkflow}
-                leadingIcon={<CheckCircle2 size={18} color="#FFFFFF" />}
+                leadingIcon={<CheckCircle2 size={18} color={theme.colors.textInverse} />}
               />
             </View>
           )}
@@ -432,7 +432,7 @@ export const PurchaseListDetailScreen: React.FC = () => {
                   style={{
                     fontSize: 12,
                     fontWeight: filterState === f ? '700' : '500',
-                    color: filterState === f ? '#FFFFFF' : theme.colors.textSecondary,
+                    color: filterState === f ? theme.colors.textInverse : theme.colors.textSecondary,
                   }}
                 >
                   {f.charAt(0).toUpperCase() + f.slice(1)}
@@ -473,7 +473,7 @@ export const PurchaseListDetailScreen: React.FC = () => {
               title="Add Item"
               size="sm"
               onPress={handleOpenAddItem}
-              leadingIcon={<Plus size={16} color="#FFFFFF" />}
+              leadingIcon={<Plus size={16} color={theme.colors.textInverse} strokeWidth={2.2} />}
             />
           )}
         </View>
@@ -598,7 +598,7 @@ export const PurchaseListDetailScreen: React.FC = () => {
                       style={{
                         fontSize: 11,
                         fontWeight: '700',
-                        color: isSelected ? '#FFFFFF' : theme.colors.textSecondary,
+                        color: isSelected ? theme.colors.textInverse : theme.colors.textSecondary,
                         textTransform: 'uppercase',
                       }}
                     >

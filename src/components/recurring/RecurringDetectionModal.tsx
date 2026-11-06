@@ -96,10 +96,11 @@ export const RecurringDetectionModal: React.FC<Props> = ({
                     <TouchableOpacity
                       style={[styles.acceptBtn, { backgroundColor: theme.colors.primary }]}
                       onPress={() => onConfirmPattern(item)}
+                      activeOpacity={0.8}
                     >
-                      <Check size={14} color="#FFFFFF" />
+                      <Check size={14} color={theme.colors.textInverse} strokeWidth={2.5} />
                       <Spacer x="xs" />
-                      <Text variant="captionMedium" weight="600" style={{ color: '#FFFFFF' }}>
+                      <Text variant="captionMedium" weight="600" color="inverse">
                         Track Bill
                       </Text>
                     </TouchableOpacity>
