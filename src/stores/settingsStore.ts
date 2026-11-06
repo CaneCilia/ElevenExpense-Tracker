@@ -12,6 +12,7 @@ interface SettingsState {
   preferences: RegionalPreferences;
   rates: ExchangeRate[];
   hasOnboarded: boolean;
+  themeMode: 'light' | 'dark' | 'system';
   isLoading: boolean;
   error: string | null;
 
@@ -21,6 +22,7 @@ interface SettingsState {
   updateExchangeRate: (base: SupportedCurrency, target: SupportedCurrency, rate: number) => Promise<void>;
   completeOnboarding: () => Promise<void>;
   resetOnboarding: () => Promise<void>;
+  setThemeMode: (mode: 'light' | 'dark' | 'system') => Promise<void>;
   getRate: (base: SupportedCurrency, target: SupportedCurrency) => number;
   convertAmount: (
     amountMinor: number,
@@ -41,20 +43,31 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   preferences: DEFAULT_PREFERENCES,
   rates: [],
   hasOnboarded: true,
+  themeMode: 'system',
   isLoading: false,
   error: null,
 
   loadSettings: async () => {
     set({ isLoading: true, error: null });
     try {
-      const [preferences, rates, hasOnboarded] = await Promise.all([
+      const [preferences, rates, hasOnboarded, themeMode] = await Promise.all([
         currencyRepository.getPreferences(),
         currencyRepository.getAllRates(),
         currencyRepository.isOnboardingCompleted(),
+        currencyRepository.getThemeMode(),
       ]);
-      set({ preferences, rates, hasOnboarded, isLoading: false });
+      set({ preferences, rates, hasOnboarded, themeMode, isLoading: false });
     } catch (err: any) {
       set({ error: err?.message || 'Failed to load settings', isLoading: false });
+    }
+  },
+
+  setThemeMode: async (mode: 'light' | 'dark' | 'system') => {
+    try {
+      await currencyRepository.saveThemeMode(mode);
+      set({ themeMode: mode });
+    } catch (err: any) {
+      console.error('Failed to save theme mode:', err);
     }
   },
 

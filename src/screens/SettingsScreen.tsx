@@ -52,7 +52,13 @@ export const SettingsScreen: React.FC = () => {
     loadSettings,
     updateCountry,
     updatePreferences,
+    setThemeMode,
   } = useSettingsStore();
+
+  const handleThemeChange = (newMode: 'light' | 'dark' | 'system') => {
+    setMode(newMode);
+    setThemeMode(newMode);
+  };
 
   useEffect(() => {
     loadSettings();
@@ -128,7 +134,7 @@ export const SettingsScreen: React.FC = () => {
                 },
                 { borderColor: theme.colors.border },
               ]}
-              onPress={() => setMode('light')}
+              onPress={() => handleThemeChange('light')}
             >
               <Sun size={20} color={mode === 'light' ? theme.colors.primary : theme.colors.textMuted} />
               <Spacer y="xs" />
@@ -150,7 +156,7 @@ export const SettingsScreen: React.FC = () => {
                 },
                 { borderColor: theme.colors.border },
               ]}
-              onPress={() => setMode('dark')}
+              onPress={() => handleThemeChange('dark')}
             >
               <Moon size={20} color={mode === 'dark' ? theme.colors.primary : theme.colors.textMuted} />
               <Spacer y="xs" />
@@ -172,7 +178,7 @@ export const SettingsScreen: React.FC = () => {
                 },
                 { borderColor: theme.colors.border },
               ]}
-              onPress={() => setMode('system')}
+              onPress={() => handleThemeChange('system')}
             >
               <Smartphone size={20} color={mode === 'system' ? theme.colors.primary : theme.colors.textMuted} />
               <Spacer y="xs" />

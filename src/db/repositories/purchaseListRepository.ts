@@ -475,11 +475,41 @@ export const purchaseListRepository = {
         }
       }
 
-      // Default fallback category if neither item nor list has one
-      const defaultCategoryRow = await db.getFirstAsync<{ id: string }>(
-        "SELECT id FROM categories WHERE transaction_type IN ('expense', 'both') ORDER BY is_default DESC LIMIT 1"
+      // Resolve safe verified category, account, payment method, and currency
+      const validCategories = await db.getAllAsync<{ id: string }>(
+        "SELECT id FROM categories WHERE transaction_type IN ('expense', 'both')"
       );
-      const fallbackCategoryId = defaultCategoryRow?.id || 'general';
+      const fallbackCategoryId =
+        validCategories.find((c) => c.id === 'cat_shopping')?.id ||
+        validCategories.find((c) => c.id === 'cat_groceries')?.id ||
+        validCategories[0]?.id ||
+        'cat_shopping';
+
+      const resolveCategory = (candidateId?: string | null) => {
+        if (candidateId && validCategories.some((c) => c.id === candidateId)) {
+          return candidateId;
+        }
+        return fallbackCategoryId;
+      };
+
+      const validAccounts = await db.getAllAsync<{ id: string }>(
+        'SELECT id FROM accounts WHERE is_archived = 0'
+      );
+      const safeAccountId =
+        validAccounts.some((a) => a.id === params.accountId)
+          ? params.accountId
+          : validAccounts[0]?.id || params.accountId;
+
+      const validPms = await db.getAllAsync<{ id: string }>('SELECT id FROM payment_methods');
+      const safePaymentMethodId =
+        validPms.some((p) => p.id === params.paymentMethodId)
+          ? params.paymentMethodId
+          : validPms[0]?.id || params.paymentMethodId;
+
+      const prefRow = await db.getFirstAsync<{ value: string }>(
+        "SELECT value FROM user_preferences WHERE key = 'base_currency'"
+      );
+      const safeCurrency = prefRow?.value || 'INR';
 
       if (params.mode === 'single') {
         // Option A: Single consolidated transaction
@@ -494,19 +524,20 @@ export const purchaseListRepository = {
         }
 
         const txId = generateId();
-        const primaryCategoryId = list.categoryId || fallbackCategoryId;
+        const primaryCategoryId = resolveCategory(list.categoryId);
         const note = params.note?.trim() || `Shopping list: ${list.name} (${includedItems.length} items)`;
 
         await db.runAsync(
           `INSERT INTO transactions (
             id, type, amount_minor, currency_code, category_id, account_id, payment_method_id, occurred_at, note, created_at, updated_at
-          ) VALUES (?, 'expense', ?, 'INR', ?, ?, ?, ?, ?, ?, ?)`,
+          ) VALUES (?, 'expense', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             txId,
             totalAmountMinor,
+            safeCurrency,
             primaryCategoryId,
-            params.accountId,
-            params.paymentMethodId,
+            safeAccountId,
+            safePaymentMethodId,
             transactionDate,
             note,
             now,
@@ -528,19 +559,20 @@ export const purchaseListRepository = {
           const price = priceEntry ? priceEntry.actualPriceMinor : (item.actualPriceMinor || item.estimatedPriceMinor);
           if (price && price > 0) {
             const txId = generateId();
-            const itemCategoryId = item.categoryId || list.categoryId || fallbackCategoryId;
+            const itemCategoryId = resolveCategory(item.categoryId || list.categoryId);
             const itemNote = `${item.name} (${item.quantity} ${item.unit}) [${list.name}]`;
 
             await db.runAsync(
               `INSERT INTO transactions (
                 id, type, amount_minor, currency_code, category_id, account_id, payment_method_id, occurred_at, note, created_at, updated_at
-              ) VALUES (?, 'expense', ?, 'INR', ?, ?, ?, ?, ?, ?, ?)`,
+              ) VALUES (?, 'expense', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               [
                 txId,
                 price,
+                safeCurrency,
                 itemCategoryId,
-                params.accountId,
-                params.paymentMethodId,
+                safeAccountId,
+                safePaymentMethodId,
                 transactionDate,
                 itemNote,
                 now,

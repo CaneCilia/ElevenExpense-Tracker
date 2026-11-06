@@ -282,11 +282,39 @@ export const wishlistRepository = {
       throw new Error('Actual purchase price must be greater than zero.');
     }
 
-    // Default fallback category if item has none
-    const defaultCategoryRow = await db.getFirstAsync<{ id: string }>(
-      "SELECT id FROM categories WHERE transaction_type IN ('expense', 'both') ORDER BY is_default DESC LIMIT 1"
+    // Resolve safe verified category, account, payment method, and currency
+    const validCategories = await db.getAllAsync<{ id: string }>(
+      "SELECT id FROM categories WHERE transaction_type IN ('expense', 'both')"
     );
-    const resolvedCategoryId = params.categoryId || item.categoryId || defaultCategoryRow?.id || 'shopping';
+    const fallbackCategoryId =
+      validCategories.find((c) => c.id === 'cat_shopping')?.id ||
+      validCategories[0]?.id ||
+      'cat_shopping';
+
+    const candidateCatId = params.categoryId || item.categoryId;
+    const resolvedCategoryId =
+      candidateCatId && validCategories.some((c) => c.id === candidateCatId)
+        ? candidateCatId
+        : fallbackCategoryId;
+
+    const validAccounts = await db.getAllAsync<{ id: string }>(
+      'SELECT id FROM accounts WHERE is_archived = 0'
+    );
+    const safeAccountId =
+      validAccounts.some((a) => a.id === params.accountId)
+        ? params.accountId
+        : validAccounts[0]?.id || params.accountId;
+
+    const validPms = await db.getAllAsync<{ id: string }>('SELECT id FROM payment_methods');
+    const safePaymentMethodId =
+      validPms.some((p) => p.id === params.paymentMethodId)
+        ? params.paymentMethodId
+        : validPms[0]?.id || params.paymentMethodId;
+
+    const prefRow = await db.getFirstAsync<{ value: string }>(
+      "SELECT value FROM user_preferences WHERE key = 'base_currency'"
+    );
+    const safeCurrency = prefRow?.value || 'INR';
 
     const txId = generateId();
     const note = params.note?.trim() || `Wishlist purchase: ${item.name}`;
@@ -296,13 +324,14 @@ export const wishlistRepository = {
       await db.runAsync(
         `INSERT INTO transactions (
           id, type, amount_minor, currency_code, category_id, account_id, payment_method_id, occurred_at, note, created_at, updated_at
-        ) VALUES (?, 'expense', ?, 'INR', ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, 'expense', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           txId,
           params.actualPriceMinor,
+          safeCurrency,
           resolvedCategoryId,
-          params.accountId,
-          params.paymentMethodId,
+          safeAccountId,
+          safePaymentMethodId,
           transactionDate,
           note,
           now,

@@ -10,6 +10,8 @@ import { Text } from '@/components/ui';
 export default function App() {
   const [isReady, setIsReady] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
+  const themeMode = useSettingsStore((state) => state.themeMode);
+  const setThemeMode = useSettingsStore((state) => state.setThemeMode);
 
   useEffect(() => {
     async function prepare() {
@@ -53,7 +55,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider initialMode="system">
+      <ThemeProvider initialMode={themeMode} onModeChange={setThemeMode}>
         <RootNavigator />
       </ThemeProvider>
     </SafeAreaProvider>

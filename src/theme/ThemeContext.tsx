@@ -20,14 +20,27 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 interface ThemeProviderProps {
   children: ReactNode;
   initialMode?: ColorMode;
+  onModeChange?: (mode: ColorMode) => void;
 }
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   children,
   initialMode = 'system',
+  onModeChange,
 }) => {
   const systemColorScheme = useColorScheme();
-  const [mode, setMode] = useState<ColorMode>(initialMode);
+  const [mode, setModeState] = useState<ColorMode>(initialMode);
+
+  React.useEffect(() => {
+    if (initialMode) {
+      setModeState(initialMode);
+    }
+  }, [initialMode]);
+
+  const setMode = (newMode: ColorMode) => {
+    setModeState(newMode);
+    onModeChange?.(newMode);
+  };
 
   const resolvedMode: ResolvedColorMode = useMemo(() => {
     if (mode === 'system') {
@@ -53,11 +66,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   }, [isDark]);
 
   const toggleMode = () => {
-    setMode((prev) => {
-      if (prev === 'light') return 'dark';
-      if (prev === 'dark') return 'system';
-      return 'light';
-    });
+    const nextMode: ColorMode = mode === 'light' ? 'dark' : mode === 'dark' ? 'system' : 'light';
+    setMode(nextMode);
   };
 
   const value = useMemo(

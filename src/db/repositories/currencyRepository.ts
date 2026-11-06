@@ -160,4 +160,30 @@ export const currencyRepository = {
       ['onboarding_completed', completed ? 'true' : 'false', now]
     );
   },
+
+  /**
+   * Retrieves user's saved color theme mode (light, dark, system).
+   */
+  async getThemeMode(): Promise<'light' | 'dark' | 'system'> {
+    const db = await getDatabase();
+    const row = await db.getFirstAsync<{ value: string }>(
+      "SELECT value FROM user_preferences WHERE key = 'theme_mode'"
+    );
+    if (row && (row.value === 'light' || row.value === 'dark' || row.value === 'system')) {
+      return row.value as 'light' | 'dark' | 'system';
+    }
+    return 'system';
+  },
+
+  /**
+   * Saves user's theme mode preference.
+   */
+  async saveThemeMode(mode: 'light' | 'dark' | 'system'): Promise<void> {
+    const db = await getDatabase();
+    const now = new Date().toISOString();
+    await db.runAsync(
+      'INSERT OR REPLACE INTO user_preferences (key, value, updated_at) VALUES (?, ?, ?)',
+      ['theme_mode', mode, now]
+    );
+  },
 };
