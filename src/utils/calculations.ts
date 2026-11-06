@@ -246,9 +246,24 @@ export function calculateDailyExpenseBreakdown(
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
     if (diffDays <= 45) {
+      // For current/ongoing periods (start <= today and end > today), cap the range at today
+      // unless there are transactions recorded on later dates
+      let effectiveEnd = end;
+      if (start <= today && end > today) {
+        effectiveEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+        const latestTxKey = Array.from(dailyMap.keys()).sort().pop();
+        if (latestTxKey) {
+          const [ly, lm, ld] = latestTxKey.split('-').map(Number);
+          const latestDate = new Date(ly, lm - 1, ld, 23, 59, 59, 999);
+          if (latestDate > effectiveEnd && latestDate <= end) {
+            effectiveEnd = latestDate;
+          }
+        }
+      }
+
       // Generate continuous daily calendar slots
       const curr = new Date(start);
-      while (curr <= end) {
+      while (curr <= effectiveEnd) {
         const key = `${curr.getFullYear()}-${String(curr.getMonth() + 1).padStart(2, '0')}-${String(
           curr.getDate()
         ).padStart(2, '0')}`;

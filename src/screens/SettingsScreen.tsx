@@ -324,10 +324,10 @@ export const SettingsScreen: React.FC = () => {
               </View>
               <View>
                 <Text variant="bodyMedium" weight="500">
-                  Get Started & Architecture Guide
+                  App Intro & Overview
                 </Text>
                 <Text variant="caption" color="muted">
-                  Explore architecture, offline SQLite WAL & capabilities
+                  Explore features, privacy, and how ElevenExpense works
                 </Text>
               </View>
             </View>

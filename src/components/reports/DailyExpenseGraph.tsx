@@ -25,28 +25,41 @@ export const DailyExpenseGraph: React.FC<DailyExpenseGraphProps> = ({
   const { theme, isDark } = useTheme();
   const scrollViewRef = useRef<any>(null);
 
-  // Default selection to today or the last day with expenses
+  // Default selection to current date (today) or active period day
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (report.days.length > 0) {
-      // Find today or last day with spending
-      const todayItem = report.days.find((d) => d.isToday);
-      if (todayItem && todayItem.totalMinor > 0) {
-        setSelectedDayKey(todayItem.dateKey);
+      // Prioritize current date (today) whenever it is present in the period
+      const todayIndex = report.days.findIndex((d) => d.isToday);
+      if (todayIndex >= 0) {
+        setSelectedDayKey(report.days[todayIndex].dateKey);
       } else {
-        const lastActive = [...report.days].reverse().find((d) => d.totalMinor > 0);
-        setSelectedDayKey(lastActive ? lastActive.dateKey : report.days[report.days.length - 1].dateKey);
+        const lastActiveIndex = [...report.days].reverse().findIndex((d) => d.totalMinor > 0);
+        if (lastActiveIndex >= 0) {
+          const originalIndex = report.days.length - 1 - lastActiveIndex;
+          setSelectedDayKey(report.days[originalIndex].dateKey);
+        } else {
+          setSelectedDayKey(report.days[report.days.length - 1].dateKey);
+        }
       }
 
-      // Auto-scroll to end after mount
+      // Scroll to current date (today) or target day
       setTimeout(() => {
-        scrollViewRef.current?.scrollToEnd({ animated: false });
+        const targetIdx = todayIndex >= 0 ? todayIndex : report.days.length - 1;
+        if (targetIdx >= 0 && scrollViewRef.current) {
+          const scrollX = Math.max(0, targetIdx * (BAR_WIDTH + BAR_GAP) - 80);
+          scrollViewRef.current?.scrollTo({ x: scrollX, animated: false });
+        }
       }, 100);
     }
   }, [report]);
 
-  const selectedItem = report.days.find((d) => d.dateKey === selectedDayKey) || report.days[report.days.length - 1];
+  const todayItem = report.days.find((d) => d.isToday);
+  const selectedItem =
+    report.days.find((d) => d.dateKey === selectedDayKey) ||
+    todayItem ||
+    report.days[report.days.length - 1];
 
   const peakDayItem = report.peakDate ? report.days.find((d) => d.dateKey === report.peakDate) : null;
 
