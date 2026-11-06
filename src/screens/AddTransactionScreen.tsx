@@ -10,7 +10,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@/navigation/types';
 import { Screen, Text, Button, Input, Spacer, Divider, Card } from '@/components/ui';
 import { KeypadCalculator } from '@/components/calculator';
-import { CategoryIcon } from '@/components/common';
+import { CategoryIcon, DatePickerModal } from '@/components/common';
 import { useTheme } from '@/theme';
 import {
   useTransactionStore,
@@ -23,6 +23,9 @@ import {
   formatRegionalCurrency,
   formatConversionTrail,
   classifyMerchant,
+  isToday,
+  isYesterday,
+  formatCalendarDate,
 } from '@/utils';
 import {
   ArrowLeft,
@@ -35,6 +38,7 @@ import {
   Globe,
   Store,
   SlidersHorizontal,
+  Calendar,
 } from 'lucide-react-native';
 import { CurrencySelectorModal } from '@/components/currency';
 import { PaymentMethodSelector, DuplicateReviewModal } from '@/components/payment';
@@ -65,7 +69,71 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
   const [referenceNumber, setReferenceNumber] = useState<string>('');
   const [note, setNote] = useState<string>('');
   const [occurredAt, setOccurredAt] = useState<string>(new Date().toISOString());
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Date selection helpers
+  const isTodaySelected = useMemo(() => isToday(occurredAt), [occurredAt]);
+  const isYesterdaySelected = useMemo(() => isYesterday(occurredAt), [occurredAt]);
+  const isCustomSelected = !isTodaySelected && !isYesterdaySelected;
+
+  const handleSelectToday = () => {
+    const now = new Date();
+    const current = new Date(occurredAt || new Date().toISOString());
+    const newDate = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      current.getHours(),
+      current.getMinutes(),
+      current.getSeconds()
+    );
+    setOccurredAt(newDate.toISOString());
+  };
+
+  const handleSelectYesterday = () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const current = new Date(occurredAt || new Date().toISOString());
+    const newDate = new Date(
+      yesterday.getFullYear(),
+      yesterday.getMonth(),
+      yesterday.getDate(),
+      current.getHours(),
+      current.getMinutes(),
+      current.getSeconds()
+    );
+    setOccurredAt(newDate.toISOString());
+  };
+
+  const handleSelectCustomDate = (pickedDate: Date) => {
+    const current = new Date(occurredAt || new Date().toISOString());
+    const newDate = new Date(
+      pickedDate.getFullYear(),
+      pickedDate.getMonth(),
+      pickedDate.getDate(),
+      current.getHours(),
+      current.getMinutes(),
+      current.getSeconds()
+    );
+    setOccurredAt(newDate.toISOString());
+  };
+
+  const dateLabel = useMemo(() => {
+    const d = new Date(occurredAt);
+    if (isTodaySelected) {
+      return `Today · ${d.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' })}`;
+    }
+    if (isYesterdaySelected) {
+      return `Yesterday · ${d.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' })}`;
+    }
+    return d.toLocaleDateString('en-IN', {
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  }, [occurredAt, isTodaySelected, isYesterdaySelected]);
 
   // Collapsible dropdown for optional payment, account, and note details
   const [isOptionsExpanded, setIsOptionsExpanded] = useState<boolean>(false);
@@ -402,6 +470,94 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Date of Expense / Income Selector */}
+        <View style={styles.dateSelectorContainer}>
+          <View style={styles.dateSectionHeader}>
+            <View style={styles.dateLabelLeft}>
+              <Calendar size={15} color={theme.colors.textSecondary} />
+              <Text variant="captionMedium" color="muted" weight="700" style={{ marginLeft: 6, letterSpacing: 0.4 }}>
+                DATE OF {type.toUpperCase()}
+              </Text>
+            </View>
+            <Text variant="caption" color="secondary" weight="600">
+              {dateLabel}
+            </Text>
+          </View>
+
+          <Spacer y="xs" />
+
+          <View style={styles.datePillsRow}>
+            {/* Today Pill */}
+            <TouchableOpacity
+              style={[
+                styles.datePill,
+                isTodaySelected
+                  ? { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }
+                  : { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
+              ]}
+              onPress={handleSelectToday}
+              activeOpacity={0.7}
+            >
+              <Text
+                variant="captionMedium"
+                weight={isTodaySelected ? '700' : '500'}
+                color={isTodaySelected ? 'inverse' : 'secondary'}
+              >
+                Today
+              </Text>
+            </TouchableOpacity>
+
+            {/* Yesterday Pill */}
+            <TouchableOpacity
+              style={[
+                styles.datePill,
+                isYesterdaySelected
+                  ? { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }
+                  : { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
+              ]}
+              onPress={handleSelectYesterday}
+              activeOpacity={0.7}
+            >
+              <Text
+                variant="captionMedium"
+                weight={isYesterdaySelected ? '700' : '500'}
+                color={isYesterdaySelected ? 'inverse' : 'secondary'}
+              >
+                Yesterday
+              </Text>
+            </TouchableOpacity>
+
+            {/* Other / Custom Date Pill */}
+            <TouchableOpacity
+              style={[
+                styles.datePill,
+                styles.datePillCustom,
+                isCustomSelected
+                  ? { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }
+                  : { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
+              ]}
+              onPress={() => setDatePickerVisible(true)}
+              activeOpacity={0.7}
+            >
+              <Calendar
+                size={13}
+                color={isCustomSelected ? theme.colors.textInverse : theme.colors.textSecondary}
+                style={{ marginRight: 4 }}
+              />
+              <Text
+                variant="captionMedium"
+                weight={isCustomSelected ? '700' : '500'}
+                color={isCustomSelected ? 'inverse' : 'secondary'}
+                numberOfLines={1}
+              >
+                {isCustomSelected ? formatCalendarDate(occurredAt) : 'Pick Date'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <Spacer y="md" />
+
         {/* Category Selector Chips */}
         <View style={styles.sectionHeader}>
           <Tag size={15} color={theme.colors.textSecondary} />
@@ -694,6 +850,15 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
         }}
         onCancel={() => setDuplicateModalVisible(false)}
       />
+
+      {/* Date Picker Modal */}
+      <DatePickerModal
+        visible={datePickerVisible}
+        selectedDate={new Date(occurredAt)}
+        onSelectDate={handleSelectCustomDate}
+        onClose={() => setDatePickerVisible(false)}
+        title={type === 'expense' ? 'Date of Expense' : 'Date of Income'}
+      />
     </Screen>
   );
 };
@@ -775,6 +940,38 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 32,
+  },
+  dateSelectorContainer: {
+    marginBottom: 4,
+  },
+  dateSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 2,
+    marginBottom: 2,
+  },
+  dateLabelLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  datePillsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  datePill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 9,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  datePillCustom: {
+    flex: 1.25,
   },
   sectionHeader: {
     flexDirection: 'row',

@@ -76,6 +76,18 @@ export function formatShortDate(isoString: string): string {
   });
 }
 
+/**
+ * Formats a calendar date with year, e.g. "03 Nov 2026"
+ */
+export function formatCalendarDate(isoString: string): string {
+  const d = new Date(isoString);
+  return d.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 export type PeriodType = 'today' | 'this_week' | 'this_month' | 'last_month' | 'this_year' | 'all';
 
 export interface PeriodBounds {

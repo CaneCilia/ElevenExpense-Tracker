@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { z } from 'zod';
 import type { Transaction } from '../src/types';
 import { groupTransactionsByDate } from '../src/utils/calculations.ts';
-import { formatDateHeader } from '../src/utils/date.ts';
+import { formatDateHeader, isToday, isYesterday, formatCalendarDate } from '../src/utils/date.ts';
 
 // Schema validation for transaction creation
 const TransactionSchema = z.object({
@@ -154,5 +154,52 @@ describe('Transaction Flow & Data Integrity Logic', () => {
     assert.strictEqual(groups[0].totalIncomeMinor, 500000);
     assert.strictEqual(groups[0].totalExpenseMinor, 120000);
     assert.strictEqual(groups[0].netMinor, 380000);
+  });
+
+  test('accurately classifies today, yesterday, and custom dates for expense logging', () => {
+    const today = new Date();
+    const todayIso = today.toISOString();
+
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayIso = yesterday.toISOString();
+
+    const pastDate = new Date(2026, 10, 3, 14, 30, 0); // 03 Nov 2026
+    const pastIso = pastDate.toISOString();
+
+    assert.strictEqual(isToday(todayIso), true);
+    assert.strictEqual(isToday(yesterdayIso), false);
+    assert.strictEqual(isToday(pastIso), false);
+
+    assert.strictEqual(isYesterday(yesterdayIso), true);
+    assert.strictEqual(isYesterday(todayIso), false);
+    assert.strictEqual(isYesterday(pastIso), false);
+
+    assert.strictEqual(formatDateHeader(todayIso), 'Today');
+    assert.strictEqual(formatDateHeader(yesterdayIso), 'Yesterday');
+    assert.strictEqual(formatCalendarDate(pastIso).includes('Nov'), true);
+  });
+
+  test('validates backdated transaction payload with yesterday and custom dates', () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    const backdatedExpense = {
+      id: 'tx_yesterday_1',
+      type: 'expense' as const,
+      amountMinor: 35000,
+      currencyCode: 'INR',
+      categoryId: 'cat_food',
+      accountId: 'acc_cash',
+      paymentMethodId: 'pm_cash',
+      occurredAt: yesterday.toISOString(),
+      note: 'Dinner yesterday',
+    };
+
+    const parsed = TransactionSchema.safeParse(backdatedExpense);
+    assert.strictEqual(parsed.success, true);
+    if (parsed.success) {
+      assert.strictEqual(isYesterday(parsed.data.occurredAt), true);
+    }
   });
 });
