@@ -5,6 +5,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  Image,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -307,13 +308,29 @@ export const SettingsScreen: React.FC = () => {
 
         <Spacer y="xl" />
 
-        {/* About App */}
+        {/* About App / Team Credits */}
         <View style={styles.aboutContainer}>
-          <Text variant="caption" color="muted" align="center">
-            Expense Tracker v1.0.0
+          <View
+            style={[
+              styles.brandLogoBox,
+              {
+                backgroundColor: theme.colors.surfaceSubtle,
+                borderColor: theme.colors.border,
+              },
+            ]}
+          >
+            <Image
+              source={require('../../assets/elevencraft-logo.png')}
+              style={styles.brandLogo}
+              resizeMode="contain"
+            />
+          </View>
+          <Spacer y="xs" />
+          <Text variant="captionMedium" weight="700" color="primary" align="center">
+            Built ElevenCraft Inc
           </Text>
           <Text variant="caption" color="muted" align="center">
-            Built with React Native, Expo & SQLite WAL Mode
+            Expense Tracker · v1.0.0
           </Text>
         </View>
 
@@ -367,6 +384,20 @@ const styles = StyleSheet.create({
   },
   aboutContainer: {
     alignItems: 'center',
-    gap: 4,
+    paddingVertical: 12,
+  },
+  brandLogoBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  brandLogo: {
+    width: 42,
+    height: 42,
+    borderRadius: 8,
   },
 });
