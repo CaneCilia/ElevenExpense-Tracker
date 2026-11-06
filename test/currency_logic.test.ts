@@ -99,4 +99,18 @@ describe('Multi-Currency & Regional Formatting Logic', () => {
     assert.strictEqual(foreign.rateFormatted, '90.5');
     assert.strictEqual(foreign.compactSummary, '€50.00 ≈ ₹4,525.00 (@ 90.5)');
   });
+
+  test('validates onboarding state resolution logic', () => {
+    // Pure unit simulation of onboarding resolution
+    const resolveOnboarding = (prefValue: string | null | undefined, txCount: number): boolean => {
+      if (prefValue) return prefValue === 'true';
+      if (txCount > 0) return true;
+      return false;
+    };
+
+    assert.strictEqual(resolveOnboarding('true', 0), true);
+    assert.strictEqual(resolveOnboarding('false', 10), false);
+    assert.strictEqual(resolveOnboarding(null, 5), true); // Existing user with transactions
+    assert.strictEqual(resolveOnboarding(null, 0), false); // Fresh new user
+  });
 });

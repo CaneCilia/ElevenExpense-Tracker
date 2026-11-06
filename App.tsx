@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@/theme';
 import { RootNavigator } from '@/navigation';
 import { initDatabase } from '@/db';
+import { useSettingsStore } from '@/stores/settingsStore';
 import { Text } from '@/components/ui';
 
 export default function App() {
@@ -14,6 +15,7 @@ export default function App() {
     async function prepare() {
       try {
         await initDatabase();
+        await useSettingsStore.getState().loadSettings();
         setIsReady(true);
       } catch (err: any) {
         console.error('Database initialization error:', err);

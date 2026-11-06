@@ -127,4 +127,37 @@ export const currencyRepository = {
 
     return { convertedAmountMinor, rateUsed: rate };
   },
+
+  /**
+   * Checks whether the user has completed onboarding.
+   */
+  async isOnboardingCompleted(): Promise<boolean> {
+    const db = await getDatabase();
+    const row = await db.getFirstAsync<{ value: string }>(
+      "SELECT value FROM user_preferences WHERE key = 'onboarding_completed'"
+    );
+    if (row) {
+      return row.value === 'true';
+    }
+    // For existing users with recorded transactions, consider them already onboarded
+    const txRow = await db.getFirstAsync<{ count: number }>(
+      'SELECT COUNT(*) as count FROM transactions'
+    );
+    if (txRow && txRow.count > 0) {
+      return true;
+    }
+    return false;
+  },
+
+  /**
+   * Sets whether onboarding has been completed.
+   */
+  async setOnboardingCompleted(completed: boolean): Promise<void> {
+    const db = await getDatabase();
+    const now = new Date().toISOString();
+    await db.runAsync(
+      'INSERT OR REPLACE INTO user_preferences (key, value, updated_at) VALUES (?, ?, ?)',
+      ['onboarding_completed', completed ? 'true' : 'false', now]
+    );
+  },
 };

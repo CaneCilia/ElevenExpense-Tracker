@@ -33,6 +33,7 @@ import {
   ChevronRight,
   TrendingUp,
   Repeat,
+  Sparkles,
 } from 'lucide-react-native';
 import { RegionalPreferencesCard } from '@/components/currency';
 import { CURRENCIES, SupportedCurrency } from '@/types';
@@ -304,6 +305,28 @@ export const SettingsScreen: React.FC = () => {
             </View>
             <ChevronRight size={18} color={theme.colors.textMuted} />
           </TouchableOpacity>
+
+          <Divider subtle />
+
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => (navigation as any).navigate('GetStarted', { fromSettings: true })}
+          >
+            <View style={styles.actionLeft}>
+              <View style={[styles.actionIconWrap, { backgroundColor: isDark ? '#1C2938' : '#EFF6FF' }]}>
+                <Sparkles size={18} color={isDark ? '#60A5FA' : '#2563EB'} />
+              </View>
+              <View>
+                <Text variant="bodyMedium" weight="500">
+                  Get Started & Architecture Guide
+                </Text>
+                <Text variant="caption" color="muted">
+                  Explore architecture, offline SQLite WAL & capabilities
+                </Text>
+              </View>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textMuted} />
+          </TouchableOpacity>
         </Card>
 
         <Spacer y="xl" />
@@ -327,7 +350,7 @@ export const SettingsScreen: React.FC = () => {
           </View>
           <Spacer y="xs" />
           <Text variant="captionMedium" weight="700" color="primary" align="center">
-            Built ElevenCraft Inc
+            Built by ElevenCraft Inc
           </Text>
           <Text variant="caption" color="muted" align="center">
             Expense Tracker · v1.0.0

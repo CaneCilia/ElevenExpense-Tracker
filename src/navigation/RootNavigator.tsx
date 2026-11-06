@@ -16,12 +16,15 @@ import {
   OnlinePurchasesScreen,
   SubscriptionsScreen,
   BudgetsScreen,
+  GetStartedScreen,
 } from '@/screens';
+import { useSettingsStore } from '@/stores/settingsStore';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export const RootNavigator: React.FC = () => {
   const { theme, isDark } = useTheme();
+  const hasOnboarded = useSettingsStore((state) => state.hasOnboarded);
 
   return (
     <NavigationContainer
@@ -44,6 +47,7 @@ export const RootNavigator: React.FC = () => {
       }}
     >
       <Stack.Navigator
+        initialRouteName={hasOnboarded ? 'MainTabs' : 'GetStarted'}
         screenOptions={{
           headerStyle: {
             backgroundColor: theme.colors.surface,
@@ -59,6 +63,11 @@ export const RootNavigator: React.FC = () => {
           },
         }}
       >
+        <Stack.Screen
+          name="GetStarted"
+          component={GetStartedScreen}
+          options={{ headerShown: false }}
+        />
         <Stack.Screen
           name="MainTabs"
           component={MainTabs}

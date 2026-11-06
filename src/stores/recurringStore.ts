@@ -9,8 +9,13 @@ import {
   DetectedRecurringPattern,
   Transaction,
 } from '@/types';
-import { recurringRepository } from '@/db/repositories/recurringRepository';
-import { transactionRepository } from '@/db/repositories/transactionRepository';
+import {
+  recurringRepository,
+  transactionRepository,
+  categoryRepository,
+  accountRepository,
+  paymentMethodRepository,
+} from '@/db/repositories';
 import {
   calculateNextDueDate,
   calculateRecurringSummary,
@@ -126,23 +131,57 @@ export const useRecurringStore = create<RecurringState>((set, get) => ({
     const accountId = options?.accountId || item.accountId;
     const paymentMethodId = options?.paymentMethodId || item.paymentMethodId;
 
-    if (!accountId) {
-      throw new Error('Please select an account to record payment');
-    }
-    if (!paymentMethodId) {
-      throw new Error('Please select a payment method to record payment');
+    // 1. Resolve safe foreign keys that are verified to exist in SQLite
+    let finalCategoryId = 'cat_bills';
+    const categories = await categoryRepository.getAll();
+    if (item.categoryId && categories.some((c) => c.id === item.categoryId)) {
+      finalCategoryId = item.categoryId;
+    } else {
+      const fallbackCat =
+        categories.find((c) => c.id === 'cat_bills') ||
+        categories.find((c) => c.id === 'cat_entertainment') ||
+        categories.find((c) => c.id === 'cat_misc_expense') ||
+        categories.find((c) => c.transactionType === 'expense') ||
+        categories[0];
+      finalCategoryId = fallbackCat?.id || 'cat_bills';
     }
 
-    // 1. Create real transaction in transactions table
+    let finalAccountId = 'acc_cash';
+    const accounts = await accountRepository.getAll();
+    if (accountId && accounts.some((a) => a.id === accountId && !a.isArchived)) {
+      finalAccountId = accountId;
+    } else {
+      const fallbackAcc =
+        accounts.find((a) => a.id === 'acc_bank' && !a.isArchived) ||
+        accounts.find((a) => a.id === 'acc_cash' && !a.isArchived) ||
+        accounts.find((a) => !a.isArchived) ||
+        accounts[0];
+      finalAccountId = fallbackAcc?.id || 'acc_cash';
+    }
+
+    let finalPaymentMethodId = 'pm_cash';
+    const paymentMethods = await paymentMethodRepository.getAll();
+    if (paymentMethodId && paymentMethods.some((pm) => pm.id === paymentMethodId)) {
+      finalPaymentMethodId = paymentMethodId;
+    } else {
+      const fallbackPm =
+        paymentMethods.find((pm) => pm.isDefault) ||
+        paymentMethods.find((pm) => pm.id === 'pm_upi') ||
+        paymentMethods.find((pm) => pm.id === 'pm_cash') ||
+        paymentMethods[0];
+      finalPaymentMethodId = fallbackPm?.id || 'pm_cash';
+    }
+
+    // 2. Create real transaction in transactions table
     const txId = `tx_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     const transaction = await transactionRepository.create({
       id: txId,
       type: 'expense',
       amountMinor,
       currencyCode: item.currencyCode,
-      categoryId: item.categoryId || 'cat_other_exp',
-      accountId,
-      paymentMethodId,
+      categoryId: finalCategoryId,
+      accountId: finalAccountId,
+      paymentMethodId: finalPaymentMethodId,
       occurredAt: `${paidDate}T12:00:00Z`,
       merchant: item.name,
       isOnline: item.isSubscription ? true : false,

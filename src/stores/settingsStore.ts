@@ -11,6 +11,7 @@ import { currencyRepository } from '@/db/repositories/currencyRepository';
 interface SettingsState {
   preferences: RegionalPreferences;
   rates: ExchangeRate[];
+  hasOnboarded: boolean;
   isLoading: boolean;
   error: string | null;
 
@@ -18,6 +19,8 @@ interface SettingsState {
   updateCountry: (country: SupportedCountry) => Promise<void>;
   updatePreferences: (updates: Partial<RegionalPreferences>) => Promise<void>;
   updateExchangeRate: (base: SupportedCurrency, target: SupportedCurrency, rate: number) => Promise<void>;
+  completeOnboarding: () => Promise<void>;
+  resetOnboarding: () => Promise<void>;
   getRate: (base: SupportedCurrency, target: SupportedCurrency) => number;
   convertAmount: (
     amountMinor: number,
@@ -37,19 +40,39 @@ const DEFAULT_PREFERENCES: RegionalPreferences = {
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   preferences: DEFAULT_PREFERENCES,
   rates: [],
+  hasOnboarded: true,
   isLoading: false,
   error: null,
 
   loadSettings: async () => {
     set({ isLoading: true, error: null });
     try {
-      const [preferences, rates] = await Promise.all([
+      const [preferences, rates, hasOnboarded] = await Promise.all([
         currencyRepository.getPreferences(),
         currencyRepository.getAllRates(),
+        currencyRepository.isOnboardingCompleted(),
       ]);
-      set({ preferences, rates, isLoading: false });
+      set({ preferences, rates, hasOnboarded, isLoading: false });
     } catch (err: any) {
       set({ error: err?.message || 'Failed to load settings', isLoading: false });
+    }
+  },
+
+  completeOnboarding: async () => {
+    try {
+      await currencyRepository.setOnboardingCompleted(true);
+      set({ hasOnboarded: true });
+    } catch (err: any) {
+      console.error('Failed to set onboarding status:', err);
+    }
+  },
+
+  resetOnboarding: async () => {
+    try {
+      await currencyRepository.setOnboardingCompleted(false);
+      set({ hasOnboarded: false });
+    } catch (err: any) {
+      console.error('Failed to reset onboarding status:', err);
     }
   },
 

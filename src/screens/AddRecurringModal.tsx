@@ -77,9 +77,14 @@ export const AddRecurringModal: React.FC<Props> = ({
   const [nextDueDate, setNextDueDate] = useState(
     editItem?.nextDueDate || new Date().toISOString().split('T')[0]
   );
-  const [categoryId, setCategoryId] = useState<string | undefined>(
-    editItem?.categoryId || initialPattern?.suggestedCategoryId || undefined
-  );
+  const defaultCatId =
+    editItem?.categoryId ||
+    initialPattern?.suggestedCategoryId ||
+    categories.find((c) => c.id === 'cat_bills')?.id ||
+    categories.find((c) => c.transactionType === 'expense')?.id ||
+    categories[0]?.id;
+
+  const [categoryId, setCategoryId] = useState<string | undefined>(defaultCatId);
   const [accountId, setAccountId] = useState<string | undefined>(
     editItem?.accountId || accounts[0]?.id || undefined
   );

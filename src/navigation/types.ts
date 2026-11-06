@@ -9,6 +9,7 @@ export type MainTabParamList = {
 };
 
 export type RootStackParamList = {
+  GetStarted: { fromSettings?: boolean } | undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
   Budgets: undefined;
   AddTransaction: {
