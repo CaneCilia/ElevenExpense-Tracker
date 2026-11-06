@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "ExpenseTracker",
-    "slug": "expense-tracker",
+    "name": "ElevenExpense",
+    "slug": "elevenexpense",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -12,9 +12,11 @@
       "backgroundColor": "#0F172A"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.elevencraft.expensetracker"
     },
     "android": {
+      "package": "com.elevencraft.expensetracker",
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundColor": "#0F172A"
@@ -30,6 +32,11 @@
           "enableFTS": true
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "8b801705-a8e2-4e51-aecf-9d488e55e112"
+      }
+    }
   }
 }
