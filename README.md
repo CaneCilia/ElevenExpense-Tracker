@@ -6,12 +6,16 @@ An offline-first personal finance app for recording income and expenses, managin
 
 ## App screenshots
 
-![App screenshot 1](Docs/mardown%20sources/app-image-1.jpeg)
-![App screenshot 2](Docs/mardown%20sources/app-image-2.jpeg)
-![App screenshot 3](Docs/mardown%20sources/app-image-3.jpeg)
-![App screenshot 4](Docs/mardown%20sources/app-image-4.jpeg)
-![App screenshot 5](Docs/mardown%20sources/app-image-5.jpeg)
-![App screenshot 6](Docs/mardown%20sources/app-image-6.jpeg)
+<p align="center">
+  <img src="Docs/mardown%20sources/app-image-1.jpeg" width="140" alt="App screenshot 1">
+  <img src="Docs/mardown%20sources/app-image-2.jpeg" width="140" alt="App screenshot 2">
+  <img src="Docs/mardown%20sources/app-image-3.jpeg" width="140" alt="App screenshot 3">
+</p>
+<p align="center">
+  <img src="Docs/mardown%20sources/app-image-4.jpeg" width="140" alt="App screenshot 4">
+  <img src="Docs/mardown%20sources/app-image-5.jpeg" width="140" alt="App screenshot 5">
+  <img src="Docs/mardown%20sources/app-image-6.jpeg" width="140" alt="App screenshot 6">
+</p>
 
 ## Run locally
 
