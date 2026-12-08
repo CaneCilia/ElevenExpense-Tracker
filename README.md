@@ -6,24 +6,26 @@ An offline-first personal finance app for recording income and expenses, managin
 
 ## App screenshots
 
-<p align="center">
-  <img src="Docs/mardown%20sources/app-image-1.jpeg" width="140" alt="App screenshot 1">
-  <img src="Docs/mardown%20sources/app-image-2.jpeg" width="140" alt="App screenshot 2">
-  <img src="Docs/mardown%20sources/app-image-3.jpeg" width="140" alt="App screenshot 3">
-</p>
-<p align="center">
-  <img src="Docs/mardown%20sources/app-image-4.jpeg" width="140" alt="App screenshot 4">
-  <img src="Docs/mardown%20sources/app-image-5.jpeg" width="140" alt="App screenshot 5">
-  <img src="Docs/mardown%20sources/app-image-6.jpeg" width="140" alt="App screenshot 6">
-</p>
+<table align="center" cellpadding="8" cellspacing="0">
+  <tr>
+    <td><img src="Docs/mardown%20sources/app-image-1.jpeg" width="120" alt="App screenshot 1"></td>
+    <td><img src="Docs/mardown%20sources/app-image-2.jpeg" width="120" alt="App screenshot 2"></td>
+    <td><img src="Docs/mardown%20sources/app-image-3.jpeg" width="120" alt="App screenshot 3"></td>
+  </tr>
+  <tr>
+    <td><img src="Docs/mardown%20sources/app-image-4.jpeg" width="120" alt="App screenshot 4"></td>
+    <td><img src="Docs/mardown%20sources/app-image-5.jpeg" width="120" alt="App screenshot 5"></td>
+    <td><img src="Docs/mardown%20sources/app-image-6.jpeg" width="120" alt="App screenshot 6"></td>
+  </tr>
+</table>
 
-## Run locally
+## Run locally with Expo
 
-Install dependencies and start the Expo development server:
+Install dependencies and start the Expo development server for the React Native app:
 
 ```sh
 npm install
-npm start
+npx expo start
 ```
 
-Use the Expo CLI prompts to open the app on a device or emulator.
+Press `a` for an Android emulator or `i` for the iOS simulator. On a physical device, scan the QR code with a compatible Expo development build.
