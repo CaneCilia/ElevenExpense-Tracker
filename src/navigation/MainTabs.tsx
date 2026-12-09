@@ -102,7 +102,7 @@ export const MainTabs: React.FC = () => {
         name="FinancePlanner"
         component={FinancePlannerScreen}
         options={{
-          tabBarLabel: 'Finance',
+          tabBarLabel: 'Expense Planner',
           tabBarIcon: ({ color, focused }) => (
             <TabIconItem
               focused={focused}

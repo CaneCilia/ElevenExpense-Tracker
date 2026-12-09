@@ -26,7 +26,7 @@ export const FinancePlannerScreen: React.FC = () => {
     <Screen padding="none" style={styles.screen}>
       <View style={[styles.header, { backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border }]}>
         <Text variant="h2" weight="700" style={styles.title}>
-          Finance & Planner
+          Expense Planner
         </Text>
         <View
           accessibilityRole="tablist"
