@@ -172,7 +172,7 @@ export const currencyRepository = {
     if (row && (row.value === 'light' || row.value === 'dark' || row.value === 'system')) {
       return row.value as 'light' | 'dark' | 'system';
     }
-    return 'system';
+    return 'light';
   },
 
   /**

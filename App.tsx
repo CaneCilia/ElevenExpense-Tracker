@@ -30,7 +30,7 @@ export default function App() {
   if (!isReady) {
     return (
       <SafeAreaProvider>
-        <ThemeProvider initialMode="system">
+        <ThemeProvider initialMode="light">
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#4F46E5" />
             {dbError ? (

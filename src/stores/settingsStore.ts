@@ -43,7 +43,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   preferences: DEFAULT_PREFERENCES,
   rates: [],
   hasOnboarded: true,
-  themeMode: 'system',
+  themeMode: 'light',
   isLoading: false,
   error: null,
 

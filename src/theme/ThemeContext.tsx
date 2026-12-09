@@ -25,7 +25,7 @@ interface ThemeProviderProps {
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   children,
-  initialMode = 'system',
+  initialMode = 'light',
   onModeChange,
 }) => {
   const systemColorScheme = useColorScheme();
