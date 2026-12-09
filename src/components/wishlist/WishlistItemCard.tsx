@@ -41,6 +41,11 @@ export const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
 
   const isPurchased = item.status === 'purchased';
   const progress = calculateWishlistProgress(item.estimatedPriceMinor, item.savedAmountMinor);
+  const goalStatus = isPurchased || progress.isFullyFunded
+    ? 'Achieved'
+    : item.savedAmountMinor > 0
+      ? 'Saved'
+      : 'Planned';
   const dateInfo = calculateDaysRemaining(item.targetDate);
   const priority = PRIORITY_CONFIG[item.priority] || PRIORITY_CONFIG.important;
 
@@ -101,9 +106,12 @@ export const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
               </Text>
             </View>
 
-            {isPurchased && (
-              <Badge label="Purchased" variant="neutral" size="sm" style={{ marginTop: 4 }} />
-            )}
+            <Badge
+              label={goalStatus}
+              variant={goalStatus === 'Achieved' ? 'income' : goalStatus === 'Saved' ? 'primary' : 'neutral'}
+              size="sm"
+              style={{ marginTop: 4 }}
+            />
           </View>
         </View>
 

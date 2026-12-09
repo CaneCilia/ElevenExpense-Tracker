@@ -1,5 +1,6 @@
 export * from './HomeScreen';
 export * from './LedgerScreen';
+export * from './FinancePlannerScreen';
 export * from './BudgetsScreen';
 export * from './ReportsScreen';
 export * from './SettingsScreen';

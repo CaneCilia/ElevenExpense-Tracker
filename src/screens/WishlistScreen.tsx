@@ -15,8 +15,8 @@ import { Screen, Text, Button, Input, Card, Spacer, Badge } from '@/components/u
 import { WishlistItemCard, WishlistInsightsBanner } from '@/components/wishlist';
 import { useTheme } from '@/theme';
 import { useWishlistStore, useCategoryStore } from '@/stores';
-import { WishlistItem, WishlistPriority, WishlistStatus } from '@/types';
-import { formatCurrency, toMinorUnits, filterWishlistItems, validateWishlistItem } from '@/utils';
+import { WishlistItem, WishlistPriority } from '@/types';
+import { formatCurrency, toMinorUnits, validateWishlistItem } from '@/utils';
 import {
   Plus,
   Bookmark,
@@ -31,6 +31,8 @@ import {
 interface WishlistScreenProps {
   embedded?: boolean;
 }
+
+type GoalFilter = 'all' | 'planned' | 'saved' | 'achieved' | 'archived';
 
 export const WishlistScreen: React.FC<WishlistScreenProps> = ({ embedded = false }) => {
   const { theme, isDark } = useTheme();
@@ -47,7 +49,7 @@ export const WishlistScreen: React.FC<WishlistScreenProps> = ({ embedded = false
   } = useWishlistStore();
   const { categories, fetchCategories } = useCategoryStore();
 
-  const [activeStatus, setActiveStatus] = useState<WishlistStatus | 'all'>('active');
+  const [activeStatus, setActiveStatus] = useState<GoalFilter>('all');
   const [activePriority, setActivePriority] = useState<WishlistPriority | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -78,12 +80,30 @@ export const WishlistScreen: React.FC<WishlistScreenProps> = ({ embedded = false
   };
 
   const filteredItems = useMemo(() => {
-    return filterWishlistItems(
-      items,
-      activeStatus === 'all' ? undefined : activeStatus,
-      activePriority === 'all' ? undefined : activePriority,
-      searchQuery
-    );
+    const statusFiltered = items.filter((item) => {
+      if (activeStatus === 'all') return true;
+      if (activeStatus === 'archived') return item.status === 'archived';
+      if (item.status === 'archived') return false;
+      if (activeStatus === 'achieved') {
+        return item.status === 'purchased' ||
+          (item.estimatedPriceMinor > 0 && item.savedAmountMinor >= item.estimatedPriceMinor);
+      }
+      if (item.status === 'purchased') return false;
+      if (activeStatus === 'saved') return item.savedAmountMinor > 0 && item.savedAmountMinor < item.estimatedPriceMinor;
+      return item.savedAmountMinor <= 0;
+    });
+
+    const priorityFiltered = activePriority === 'all'
+      ? statusFiltered
+      : statusFiltered.filter((item) => item.priority === activePriority);
+    const query = searchQuery.trim().toLowerCase();
+    return query
+      ? priorityFiltered.filter((item) =>
+          item.name.toLowerCase().includes(query) ||
+          item.description?.toLowerCase().includes(query) ||
+          item.categoryName?.toLowerCase().includes(query)
+        )
+      : priorityFiltered;
   }, [items, activeStatus, activePriority, searchQuery]);
 
   const handleOpenAddModal = () => {
@@ -199,7 +219,7 @@ export const WishlistScreen: React.FC<WishlistScreenProps> = ({ embedded = false
         <View style={styles.header}>
           <View>
             <Text variant="h2" weight="bold">
-              Wishlist & Buy Later
+              Wishlist Goals
             </Text>
             <Text variant="caption" color="textMuted">
               Plan future purchases & track goal savings
@@ -244,10 +264,19 @@ export const WishlistScreen: React.FC<WishlistScreenProps> = ({ embedded = false
         <Spacer y="sm" />
 
         {/* Status Filters */}
-        <View style={styles.filterRow}>
-          {(['active', 'all', 'purchased', 'archived'] as (WishlistStatus | 'all')[]).map(
-            (status) => {
-              const isSelected = activeStatus === status;
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          {([
+            ['all', 'All'],
+            ['planned', 'Planned'],
+            ['saved', 'Saved'],
+            ['achieved', 'Achieved'],
+            ['archived', 'Archived'],
+          ] as [GoalFilter, string][]).map(([status, label]) => {
+                const isSelected = activeStatus === status;
               return (
                 <TouchableOpacity
                   key={status}
@@ -271,13 +300,12 @@ export const WishlistScreen: React.FC<WishlistScreenProps> = ({ embedded = false
                       },
                     ]}
                   >
-                    {status.charAt(0).toUpperCase() + status.slice(1)}
+                    {label}
                   </Text>
                 </TouchableOpacity>
               );
-            }
-          )}
-        </View>
+            })}
+        </ScrollView>
 
         <Spacer y="sm" />
 
@@ -333,7 +361,7 @@ export const WishlistScreen: React.FC<WishlistScreenProps> = ({ embedded = false
               <Bookmark size={40} color={theme.colors.textMuted} />
             </View>
             <Text variant="subtitle" weight="semibold" style={styles.emptyTitle}>
-              No {activeStatus !== 'all' ? activeStatus : ''} wishlist items found
+              No {activeStatus !== 'all' ? activeStatus : ''} goals found
             </Text>
             <Text variant="body" color="muted" align="center" style={styles.emptySubtitle}>
               Plan your future purchases without impacting your current monthly expenses.

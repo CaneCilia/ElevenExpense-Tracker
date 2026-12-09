@@ -27,7 +27,7 @@ export const PurchaseListCard: React.FC<PurchaseListCardProps> = ({
 
   return (
     <Card
-      variant="flat"
+      variant="elevated"
       padding="none"
       style={styles.card}
       onPress={() => onPress(list.id)}
@@ -66,7 +66,7 @@ export const PurchaseListCard: React.FC<PurchaseListCardProps> = ({
         <View style={styles.progressSection}>
           <View style={styles.progressLabels}>
             <Text style={[styles.progressCount, { color: theme.colors.textSecondary }]}>
-              {list.completedItems} of {list.totalItems} items completed
+              {list.completedItems} of {list.totalItems} items bought
             </Text>
             <Text
               style={[

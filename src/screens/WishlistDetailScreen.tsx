@@ -74,6 +74,9 @@ export const WishlistDetailScreen: React.FC = () => {
 
   const item = activeItem;
   const isPurchased = item?.status === 'purchased';
+  const isAchieved = isPurchased || Boolean(
+    item && item.estimatedPriceMinor > 0 && item.savedAmountMinor >= item.estimatedPriceMinor
+  );
 
   const progress = useMemo(() => {
     if (!item) return { fundingPercentage: 0, remainingMinor: 0, isFullyFunded: false };
@@ -215,7 +218,7 @@ export const WishlistDetailScreen: React.FC = () => {
             {item.name}
           </Text>
           <Text variant="caption" color="textMuted">
-            {isPurchased ? 'Purchased Item' : `${progress.fundingPercentage}% Funded`}
+            {isPurchased ? 'Achieved · Purchased' : isAchieved ? 'Achieved' : `${progress.fundingPercentage}% Funded`}
           </Text>
         </View>
 

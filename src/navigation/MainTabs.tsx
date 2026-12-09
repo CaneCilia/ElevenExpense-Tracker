@@ -4,17 +4,15 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   LayoutDashboard,
-  ReceiptText,
   PieChart,
-  ShoppingBag,
+  WalletCards,
   Settings,
 } from 'lucide-react-native';
 import { useTheme } from '@/theme';
 import { MainTabParamList } from './types';
 import {
   HomeScreen,
-  LedgerScreen,
-  PurchaseListsScreen,
+  FinancePlannerScreen,
   ReportsScreen,
   SettingsScreen,
 } from '@/screens';
@@ -86,21 +84,6 @@ export const MainTabs: React.FC = () => {
         }}
       />
       <Tab.Screen
-        name="Ledger"
-        component={LedgerScreen}
-        options={{
-          tabBarLabel: 'Ledger',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIconItem
-              focused={focused}
-              color={color}
-              icon={ReceiptText}
-              activeBg={theme.colors.primarySubtle}
-            />
-          ),
-        }}
-      />
-      <Tab.Screen
         name="Reports"
         component={ReportsScreen}
         options={{
@@ -116,15 +99,15 @@ export const MainTabs: React.FC = () => {
         }}
       />
       <Tab.Screen
-        name="Planner"
-        component={PurchaseListsScreen}
+        name="FinancePlanner"
+        component={FinancePlannerScreen}
         options={{
-          tabBarLabel: 'Planner',
+          tabBarLabel: 'Finance',
           tabBarIcon: ({ color, focused }) => (
             <TabIconItem
               focused={focused}
               color={color}
-              icon={ShoppingBag}
+              icon={WalletCards}
               activeBg={theme.colors.primarySubtle}
             />
           ),

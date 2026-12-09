@@ -70,17 +70,24 @@ export const PurchaseItemRow: React.FC<PurchaseItemRowProps> = ({
           >
             {item.name}
           </Text>
-          <View
-            style={[
-              styles.priorityBadge,
-              {
-                backgroundColor: isDark ? `${priority.color}33` : priority.bg,
-              },
-            ]}
-          >
-            <Text style={[styles.priorityText, { color: priority.color }]}>
-              {priority.label}
-            </Text>
+          <View style={styles.badgeGroup}>
+            <Badge
+              label={item.isCompleted ? 'Bought' : 'Pending'}
+              variant={item.isCompleted ? 'income' : 'neutral'}
+              size="sm"
+            />
+            <View
+              style={[
+                styles.priorityBadge,
+                {
+                  backgroundColor: isDark ? `${priority.color}33` : priority.bg,
+                },
+              ]}
+            >
+              <Text style={[styles.priorityText, { color: priority.color }]}>
+                {priority.label}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -161,6 +168,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 4,
+  },
+  badgeGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   name: {
     fontSize: 15,

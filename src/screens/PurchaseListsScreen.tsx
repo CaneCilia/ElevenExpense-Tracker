@@ -15,22 +15,19 @@ import { Screen, Text, Button, Input, Card, Spacer } from '@/components/ui';
 import { PurchaseListCard } from '@/components/purchase';
 import { useTheme } from '@/theme';
 import { usePurchaseStore, useCategoryStore, useSettingsStore } from '@/stores';
-import { PurchaseListStatus, CURRENCIES } from '@/types';
+import { CURRENCIES } from '@/types';
 import { formatCurrency, toMinorUnits } from '@/utils';
-import { WishlistScreen } from './WishlistScreen';
 import {
   Plus,
   ShoppingBag,
   TrendingUp,
-  Bookmark,
   X,
 } from 'lucide-react-native';
 
 type FilterType = 'all' | 'active' | 'completed' | 'archived';
-type PlannerSection = 'lists' | 'wishlist';
 
 export const PurchaseListsScreen: React.FC = () => {
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const { lists, isLoading, fetchLists, createList, duplicateList, deleteList } =
@@ -40,7 +37,6 @@ export const PurchaseListsScreen: React.FC = () => {
 
   const currencySymbol = CURRENCIES[preferences.baseCurrency]?.symbol || '₹';
 
-  const [plannerSection, setPlannerSection] = useState<PlannerSection>('lists');
   const [activeFilter, setActiveFilter] = useState<FilterType>('active');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newListName, setNewListName] = useState('');
@@ -140,75 +136,7 @@ export const PurchaseListsScreen: React.FC = () => {
 
   return (
     <Screen padding="none" style={styles.screenContainer}>
-      {/* Top Planner Section Toggle */}
-      <View
-        style={[
-          styles.topSegmentContainer,
-          {
-            backgroundColor: theme.colors.surfaceSubtle,
-            borderColor: theme.colors.border,
-          },
-        ]}
-      >
-        <TouchableOpacity
-          style={[
-            styles.topSegmentTab,
-            plannerSection === 'lists' && {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-              borderWidth: 1,
-            },
-          ]}
-          onPress={() => setPlannerSection('lists')}
-          activeOpacity={0.7}
-        >
-          <ShoppingBag
-            size={16}
-            color={plannerSection === 'lists' ? theme.colors.textPrimary : theme.colors.textMuted}
-          />
-          <Text
-            variant="captionMedium"
-            weight={plannerSection === 'lists' ? '600' : '500'}
-            style={{
-              color: plannerSection === 'lists' ? theme.colors.textPrimary : theme.colors.textMuted,
-            }}
-          >
-            Shopping Lists
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.topSegmentTab,
-            plannerSection === 'wishlist' && {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-              borderWidth: 1,
-            },
-          ]}
-          onPress={() => setPlannerSection('wishlist')}
-          activeOpacity={0.7}
-        >
-          <Bookmark
-            size={16}
-            color={plannerSection === 'wishlist' ? theme.colors.textPrimary : theme.colors.textMuted}
-          />
-          <Text
-            variant="captionMedium"
-            weight={plannerSection === 'wishlist' ? '600' : '500'}
-            style={{
-              color: plannerSection === 'wishlist' ? theme.colors.textPrimary : theme.colors.textMuted,
-            }}
-          >
-            Wishlist & Goals
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {plannerSection === 'wishlist' ? (
-        <WishlistScreen embedded />
-      ) : (
-        <ScrollView
+      <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -335,8 +263,7 @@ export const PurchaseListsScreen: React.FC = () => {
               />
             ))
           )}
-        </ScrollView>
-      )}
+      </ScrollView>
 
       {/* Create List Modal */}
       <Modal
@@ -469,24 +396,6 @@ export const PurchaseListsScreen: React.FC = () => {
 const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
-  },
-  topSegmentContainer: {
-    flexDirection: 'row',
-    marginHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 3,
-  },
-  topSegmentTab: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: 9,
-    gap: 6,
   },
   scrollContent: {
     paddingHorizontal: 16,

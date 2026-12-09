@@ -326,7 +326,7 @@ export const PurchaseListDetailScreen: React.FC = () => {
             </View>
 
             <Badge
-              label={isCompletedList ? 'Completed' : `${stats.completedItems} / ${stats.totalItems} Items`}
+              label={isCompletedList ? 'Completed' : `${stats.completedItems} / ${stats.totalItems} Bought`}
               variant={isCompletedList ? 'neutral' : 'primary'}
               size="md"
             />
@@ -435,7 +435,7 @@ export const PurchaseListDetailScreen: React.FC = () => {
                     color: filterState === f ? theme.colors.textInverse : theme.colors.textSecondary,
                   }}
                 >
-                  {f.charAt(0).toUpperCase() + f.slice(1)}
+                  {f === 'completed' ? 'Bought' : f.charAt(0).toUpperCase() + f.slice(1)}
                 </Text>
               </TouchableOpacity>
             ))}
