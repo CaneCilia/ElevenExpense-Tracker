@@ -1,113 +1,184 @@
 import React, { useState } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
-import { useRoute, RouteProp } from '@react-navigation/native';
-import { BookOpen, ShoppingBag, Target } from 'lucide-react-native';
-import { Screen, Text } from '@/components/ui';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ArrowRight, BookOpen, ChevronLeft, ShoppingBag, Target } from 'lucide-react-native';
+import { Card, Screen, Text } from '@/components/ui';
 import { LedgerScreen } from './LedgerScreen';
 import { PurchaseListsScreen } from './PurchaseListsScreen';
 import { WishlistScreen } from './WishlistScreen';
 import { useTheme } from '@/theme';
 
-type FinanceSection = 'ledger' | 'shopping' | 'wishlist';
-type FinanceRoute = RouteProp<{ FinancePlanner: { section?: FinanceSection } | undefined }, 'FinancePlanner'>;
+type PlannerModule = 'ledger' | 'shopping' | 'wishlist';
 
-const SECTIONS: { id: FinanceSection; label: string; icon: typeof BookOpen }[] = [
-  { id: 'ledger', label: 'Expense Ledger', icon: BookOpen },
-  { id: 'shopping', label: 'Shopping List', icon: ShoppingBag },
-  { id: 'wishlist', label: 'Wishlist Goals', icon: Target },
+const MODULES: {
+  id: PlannerModule;
+  title: string;
+  description: string;
+  icon: typeof BookOpen;
+}[] = [
+  {
+    id: 'ledger',
+    title: 'Expense Ledger',
+    description: 'Track income, expenses, and your balance.',
+    icon: BookOpen,
+  },
+  {
+    id: 'shopping',
+    title: 'Shopping List',
+    description: 'Organize purchases and mark items bought.',
+    icon: ShoppingBag,
+  },
+  {
+    id: 'wishlist',
+    title: 'Wishlist Goals',
+    description: 'Plan future purchases and track your savings.',
+    icon: Target,
+  },
 ];
 
 export const FinancePlannerScreen: React.FC = () => {
   const { theme } = useTheme();
-  const route = useRoute<FinanceRoute>();
-  const [section, setSection] = useState<FinanceSection>(route.params?.section ?? 'ledger');
+  const [activeModule, setActiveModule] = useState<PlannerModule | null>(null);
+
+  if (activeModule) {
+    return (
+      <Screen padding="none" style={styles.screen}>
+        <View style={[styles.backBar, { borderBottomColor: theme.colors.border }]}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Back to Expense Planner options"
+            onPress={() => setActiveModule(null)}
+            style={styles.backButton}
+            activeOpacity={0.7}
+          >
+            <ChevronLeft size={18} color={theme.colors.primary} />
+            <Text variant="captionMedium" color="brand" weight="600">
+              All features
+            </Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.moduleContent}>
+          {activeModule === 'ledger' && <LedgerScreen />}
+          {activeModule === 'shopping' && <PurchaseListsScreen />}
+          {activeModule === 'wishlist' && <WishlistScreen embedded />}
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen padding="none" style={styles.screen}>
-      <View style={[styles.header, { backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border }]}>
-        <Text variant="h2" weight="700" style={styles.title}>
-          Expense Planner
-        </Text>
-        <View
-          accessibilityRole="tablist"
-          style={[
-            styles.segment,
-            { backgroundColor: theme.colors.surfaceSubtle, borderColor: theme.colors.border },
-          ]}
-        >
-          {SECTIONS.map(({ id, label, icon: Icon }) => {
-            const selected = section === id;
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.hubContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.intro}>
+          <Text variant="h2" weight="700">
+            Expense Planner
+          </Text>
+          <Text variant="body" color="secondary" style={styles.introDescription}>
+            Choose what you want to manage.
+          </Text>
+        </View>
+
+        <View style={styles.moduleList}>
+          {MODULES.map(({ id, title, description, icon: Icon }) => {
+            const iconBackground =
+              id === 'shopping'
+                ? theme.colors.incomeSubtle
+                : id === 'wishlist'
+                  ? theme.colors.surfaceSubtle
+                  : theme.colors.primarySubtle;
+            const iconColor = id === 'shopping' ? theme.colors.income : theme.colors.primary;
 
             return (
-              <TouchableOpacity
+              <Card
                 key={id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                accessibilityLabel={label}
-                onPress={() => setSection(id)}
-                activeOpacity={0.75}
-                style={[
-                  styles.segmentButton,
-                  selected && {
-                    backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.border,
-                  },
-                ]}
+                variant="default"
+                padding="md"
+                onPress={() => setActiveModule(id)}
+                style={styles.moduleCard}
               >
-                <Icon size={14} color={selected ? theme.colors.primary : theme.colors.textMuted} />
-                <Text
-                  variant="caption"
-                  weight={selected ? '700' : '500'}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.75}
-                  style={{ color: selected ? theme.colors.textPrimary : theme.colors.textMuted }}
-                >
-                  {label}
+                <View style={styles.cardRow}>
+                  <View style={[styles.iconTile, { backgroundColor: iconBackground }]}>
+                    <Icon size={22} color={iconColor} strokeWidth={2} />
+                  </View>
+                  <View style={styles.cardCopy}>
+                    <Text variant="h3" weight="600">
+                      {title}
+                    </Text>
+                    <Text variant="caption" color="secondary" style={styles.cardDescription}>
+                      {description}
+                    </Text>
+                  </View>
+                  <ArrowRight size={18} color={theme.colors.primary} />
+                </View>
+                <Text variant="captionMedium" color="brand" weight="600" style={styles.exploreLabel}>
+                  Explore
                 </Text>
-              </TouchableOpacity>
+              </Card>
             );
           })}
         </View>
-      </View>
-
-      <View style={styles.content}>
-        {section === 'ledger' && <LedgerScreen />}
-        {section === 'shopping' && <PurchaseListsScreen />}
-        {section === 'wishlist' && <WishlistScreen embedded />}
-      </View>
+      </ScrollView>
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: {
+  scroll: { flex: 1 },
+  hubContent: {
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingTop: 24,
+    paddingBottom: 24,
   },
-  title: { marginBottom: 10 },
-  segment: {
-    flexDirection: 'row',
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 3,
-    gap: 2,
+  intro: {
+    marginBottom: 22,
   },
-  segmentButton: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 38,
+  introDescription: {
+    marginTop: 6,
+  },
+  moduleList: {
+    gap: 12,
+  },
+  moduleCard: {
+    minHeight: 112,
+    borderRadius: 16,
+  },
+  cardRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    gap: 4,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    gap: 12,
   },
-  content: { flex: 1 },
+  iconTile: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardCopy: {
+    flex: 1,
+  },
+  cardDescription: {
+    marginTop: 4,
+  },
+  exploreLabel: {
+    alignSelf: 'flex-end',
+    marginTop: 10,
+  },
+  backBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  backButton: {
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+  },
+  moduleContent: { flex: 1 },
 });
